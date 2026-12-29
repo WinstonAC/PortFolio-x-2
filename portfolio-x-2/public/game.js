@@ -67,9 +67,9 @@ function saveGame(){if(S.online)return;
 function drawHome(){
   if(!$('hdice').firstChild)$('hdice').innerHTML=cubes([5,3]);
   const rows=(saved?`<button class="go" data-h="resume">Continue your game<small>${esc(saved.players.map(p=>p.name).join(', '))}</small></button>`:'')
-    +(online?tables.map(t=>{const s=status[t.code]||{};return`<button class="${s.mine?'go':''}" data-t="${t.code}">${t.who?`Play with ${esc(clip2(t.who))}`:`Table ${t.code}`}<small>${esc(s.text||'Tap to go back to this table')}</small></button>`}).join(''):'');
+    +(online?tables.map(t=>{const s=status[t.code]||{};return`<button class="${s.mine?'go':''}" data-t="${t.code}">${t.who?`Play with ${esc(clip2(t.who))}`:'Your new game'}<small>${esc(s.text||'Tap to go back to this game')}</small></button>`}).join(''):'');
   $('cont').innerHTML=rows?`<p>Keep playing</p>${rows}`:'';
-  $('ways').innerHTML=(rows?'<p>Start something new</p>':'')+[...(online?[['apart','Play with family','Everyone on their own phone']]:[]),['cpu','Play the computer','Just you']].map(([v,t,d],i)=>`<button class="${!rows&&!i?'go':''}" data-w="${v}">${t}<small>${d}</small></button>`).join('')+(online?'<button class="quiet" data-h="code">Have a table code?</button>':'')}
+  $('ways').innerHTML=(rows?'<p>Start something new</p>':'')+[...(online?[['apart','Play with family','Everyone on their own phone']]:[]),['cpu','Play the computer','Just you']].map(([v,t,d],i)=>`<button class="${!rows&&!i?'go':''}" data-w="${v}">${t}<small>${d}</small></button>`).join('')+(online&&standalone()?'<button class="quiet" data-h="code">Paste an invite link</button>':'')}
 async function checkTables(){if(!online)return;
   await Promise.all(tables.map(async({code})=>{const t=openTable(code);let s=null;t.sub(x=>s=x);
     try{if(!await t.find())forget(code);else{const g=clean(s.game),on=g&&g.phase==='play',p=on&&g.players[g.cur],mineNow=on&&p.id===myId;
@@ -78,13 +78,14 @@ async function checkTables(){if(!online)return;
 const clip2=s=>String(s).slice(0,180);
 let hostCode='';try{hostCode=localStorage.getItem('stb-host')||''}catch(e){}
 const setHost=v=>{hostCode=String(v).trim().slice(0,24);try{hostCode?localStorage.setItem('stb-host',hostCode):localStorage.removeItem('stb-host')}catch(e){}};
-let typing=false; // entering a table code by hand
+let typing=false,needPass=false; // pasting an invite link by hand, and whether the server asked for the passcode
+const mustPass=()=>needPass||!hostCode&&!tables.length;
 function drawSetup(){const c=$('code').value.trim(),ap=S.place==='apart';
-  $('sh').textContent=ap?c&&!typing?`Join table ${c}`:'Play with family':'Play the computer';
+  $('sh').textContent=ap?c?"You're invited":'Play with family':'Play the computer';
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('lv').hidden=S.place!=='cpu';$('mlv').hidden=ap;opts('mlen','len',lens(2));
-  $('hv').hidden=!ap||!!c||typing||!!hostCode;$('sv').hidden=ap;$('cv').hidden=!ap||!typing;$('hascode').hidden=!ap||typing;$('hascode').textContent=c?'Use a different code':'I have a table code';
-  $('start').textContent=!ap?'Start game':c||typing?'Join table':'Start a table';drawNames()}
+  $('hv').hidden=!ap||!!c||typing||!mustPass();$('sv').hidden=ap;$('cv').hidden=!ap||!typing;
+  $('start').textContent=!ap?'Start game':c||typing?'Join the game':'Start a game';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
     t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}" style="--i:${i}">${i+1}</button>`).join('')}
@@ -142,7 +143,7 @@ let prefs={sound:1,buzz:1,calm:0};try{Object.assign(prefs,JSON.parse(localStorag
 const calmNow=()=>!!prefs.calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const buzz=p=>{if(prefs.buzz&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(p)};
 function drawPrefs(){document.documentElement.classList.toggle('calm',!!prefs.calm);
-  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your host code: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
+  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your passcode: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
 let hiss=null;
 // a knock on wood: a short burst of filtered noise over a low thump
 function knock(at,pitch,vol){if(!prefs.sound||ear?.state!=='running')return;try{
@@ -230,13 +231,13 @@ function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Obje
     return`<li><strong>${i+1}</strong><div>${esc(x.name)}${x.streak>1?` 🔥 ${x.streak} in a row`:''}<span>Won ${Math.round(100*x.wins/Math.max(1,x.games))}% of ${x.games} ${x.games===1?'game':'games'}. Best ${x.best}${x.counted?`, average ${Math.round(x.total/x.counted)}`:''}.</span>${more?`<span>${more[0].toUpperCase()+more.slice(1)}.</span>`:''}</div><strong>${x.wins}<span>${x.wins===1?'win':'wins'}</span></strong></li>`}).join('')}</ol>`:`<p>${empty}</p>`}
 // one rivalry for each table, the one being played first
 async function showBoard(){const all=online?[...tables].sort((x,y)=>(y.code===S.code&&S.online)-(x.code===S.code&&S.online)):[],got={};
-  const title=t=>t.who?`You and ${clip2(t.who)}`:`Table ${t.code}`;
+  const title=t=>t.who?`You and ${clip2(t.who)}`:'Your game';
   $('views').innerHTML=[['rank','Standings'],['date','By date'],['table','By table']].map(([v,t])=>`<button data-view="${v}" aria-pressed="${view===v}">${t}</button>`).join('');
   if(view!=='rank'){const v=view,list=all.map(t=>({title:title(t),games:null}));if(!$('scorebox').open)$('scorebox').showModal();
     const show=()=>{if(view===v)$('ranks').innerHTML=(bad?"<p>Some games couldn't be loaded. Check your connection.</p>":'')+(list.some(t=>!t.games)?'<p>Loading…</p>':gamesList([...list,{title:'Against the computer',games:past}],v))};let bad=false;show();
     await Promise.all(all.map(async(t,i)=>{const o=openTable(t.code);try{list[i].games=await o.games()||[]}catch(e){list[i].games=[];bad=true}o.close()}));return show()}
   const show=()=>{if(view==='rank')$('ranks').innerHTML=all.map(t=>{const g=got[t.code],inside=S.online&&t.code===S.code&&playing();
-    return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your table'}<small>${t.code}</small></h3>${g?g.gone?"<p>This table isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button><a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a></div>`:''}`}).join('')
+    return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your game'}</h3>${g?g.gone?"<p>This table isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button><a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a></div>`:''}`}).join('')
     +`<h3>Against the computer</h3>${ranks(local(),'No finished games yet.')}`};
   show();if(!$('scorebox').open)$('scorebox').showModal();
   await Promise.all(all.map(async({code})=>{if(S.online&&live&&code===S.code){got[code]={board};return show()}
@@ -278,7 +279,7 @@ function openTable(code){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop)poll()});
   const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s);if(fn!=='stb_open')ping(code)};
   const sub=f=>{subs.push(f);if(now)f(now)};
-  return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open',{p_host:hostCode}),games:()=>call('stb_games'),start:poll,close(){stop=true;clearTimeout(tick)},
+  return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open',{p_host:hostCode,p_id:myId}),games:()=>call('stb_games'),start:poll,close(){stop=true;clearTimeout(tick)},
     play:d=>write('stb_play',{p_game:d}),seat:(id,name)=>write('stb_seat',{p_id:id,p_name:name}),nudge:()=>write('stb_nudge',{p_from:myId}),sub}}
 let db=null,seats=[],raw=null,live=false,sending=0,queue=Promise.resolve();
 const game=()=>({set:d=>db.play(d)}),seat=id=>({set:d=>db.seat(id,d.name),delete:()=>db.seat(id,null)}),rid=()=>Math.random().toString(36).slice(2,10);
@@ -301,7 +302,7 @@ function take(){if(!S.online||sending)return;const g=clean(raw);
 function enter(g){const dropped=S.phase==='play'&&S.gid===g.gid&&S.cur===g.cur?S.open&~g.open:0;if(dropped>0)tileNoise(bits1(dropped));const fresh=g.roll&&g.step!=='roll'&&!(S.phase==='play'&&S.gid===g.gid&&String(S.roll)===String(g.roll)&&S.open===g.open);
   clearTimeout(timer);busy=false;const was=S.phase==='play'&&mine();Object.assign(S,g,{sel:0,hint:0});if(S.phase==='play'&&!was&&mine())tell("It's your turn!");fresh?throwDice(g.roll,draw):draw()}
 function drawLobby(){const g=clean(raw),on=g&&g.phase!=='ended';$('lsum').textContent=`Game options: ${lens(seats.length).find(x=>x[0]===S.len)[1].toLowerCase()}, ${S.n} tiles`;opts('llen','len',lens(seats.length));opts('lsize','n',[[9,'1 to 9'],[12,'1 to 12']]);
-  $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);$('shown').textContent=S.code||'';
+  $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);
   $('ltext').textContent=!live?'Connecting to the table…':seats.length<2?'Waiting for someone else to join. Send them the invite link.':on?'A game is already going.':'Everyone here? Start when you\'re ready.';
   $('who').innerHTML=seats.map(s=>`<div><span>${esc(s.name)}${s.id===myId?' (you)':''}</span><button data-out="${esc(s.id)}">${s.id===myId?'Leave':'Remove'}</button></div>`).join('');
   if(dup&&!seats.some(s=>s.id===dup.id))dup=null;
@@ -322,8 +323,8 @@ const text=t=>'sms:?&body='+encodeURIComponent(t);
 const link=()=>location.origin+'/?t='+S.code;
 async function connect(code){
   db?.close();const t=db=openTable(code||newCode());live=false;raw=null;seats=[];S.code=t.code;draw();
-  try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;forget(code);form('');note(`There's no table with the code ${code}. Check it, or start a new table.`);return}}
-  catch(e){if(db===t){form(code||'');if(e.message==='host'){const tried=hostCode;setHost('');draw();$('host').value=tried;note(tried?"That host code isn't right. Check it, or ask Billy for a new one.":'You need a host code to start a table.');return}note("Couldn't reach the table. Check your connection and try again.")}return}
+  try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;forget(code);form('');note("That game isn't there any more. Ask for a new invite, or start your own game.");return}}
+  catch(e){if(db===t){form(code||'');if(e.message==='host'){const tried=hostCode;setHost('');needPass=true;draw();$('host').value=tried;note(tried?"That passcode isn't right. Check it, or ask Billy for a new one.":'Enter the passcode first. You only do this once.');return}note("Couldn't reach the table. Check your connection and try again.")}return}
   if(db!==t)return;
   live=true;history.replaceState({in:1},'','/?t='+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
   let first=true,heard=0;t.sub(s=>{const nd=s.nudge,at=Number(nd?.at)||0;if(at>heard){if(!first&&Array.isArray(nd.to)&&nd.to.includes(myId))poked(clip(nd.from),!!nd.turn);heard=at}
@@ -346,7 +347,7 @@ async function saveSub(ask){if(!online||!pushy||Notification.permission!=='grant
 async function askAlerts(){asking=true;drawAlerts();try{if(await Notification.requestPermission()==='granted'&&!await saveSub(true))note("Alerts couldn't be turned on. Check your connection and try again.")}catch(e){}asking=false;drawAlerts()}
 async function dropAlerts(){try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await api('/rest/v1/rpc/stb_unsub',{method:'POST',body:JSON.stringify({p_endpoint:s.endpoint})});await s.unsubscribe()}subbed=false}catch(e){note("Alerts couldn't be turned off. Try again.")}drawAlerts()}
 function drawAlerts(){for(const b of document.querySelectorAll('.al')){b.hidden=b.id==='salerts'?!online||!tables.length:!live;
-  b.innerHTML=!pushy?apple&&!standalone()?`<span>Want an alert when it's your turn? Tap Share, then <b>Add to Home Screen</b>. Open the game from there and join table <b>${esc(S.code||tables[0]?.code||'')}</b>.</span>`:'<span>This browser can\'t send alerts.</span>'
+  b.innerHTML=!pushy?apple&&!standalone()?`<span>Want an alert when it's your turn? Tap Share, then <b>Add to Home Screen</b>. Then open the game from there.</span>`:'<span>This browser can\'t send alerts.</span>'
     :subbed?'<span>Alerts are on for your turn.</span>'+(b.id==='salerts'?'<button data-l="alertoff">Turn off</button>':'')
     :Notification.permission==='denied'?'<span>Alerts are blocked. Allow notifications for this game in your phone\'s settings.</span>'
     :`<span>Get an alert when it's your turn</span><button data-l="alert" ${asking?'disabled':''}>${asking?'Turning on…':'Turn on'}</button>`}}
@@ -380,14 +381,15 @@ $('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.s
 $('setup').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
   S[k]=k==='level'||k==='place'?v:+v;S.open=(1<<S.n)-1;save();draw();document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus()});
 $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;note('');
-  if(b.dataset.h==='code'){S.place='apart';S.phase='setup';typing=true;$('code').value='';deeper();draw();$('code').focus()}
+  if(b.dataset.h==='code'){S.place='apart';S.phase='setup';typing=true;$('code').value='';deeper();draw();$('paste').focus()}
   else if(b.dataset.h){Object.assign(S,saved,{online:false});busy=false;deeper();go()}
   else if(b.dataset.t){if(S.names[0].trim())goTable(b.dataset.t);else form(b.dataset.t)}
   else{S.place=b.dataset.w;S.phase='setup';typing=false;$('code').value='';save();deeper();draw();scrollTo(0,0)}};
 $('back').onclick=()=>{note('');home()};
-$('hascode').onclick=()=>{typing=true;$('code').value='';draw();$('code').focus()};
+const fromPaste=t=>(/[?&]t=([A-Z0-9]{6})\b/i.exec(t)||/#([A-Z0-9]{6})$/i.exec(t)||/^([A-Z0-9]{6})$/i.exec(t)||[])[1]?.toUpperCase()||'';
+$('paste').oninput=e=>{const c=fromPaste(e.target.value.trim());if(c){typing=false;e.target.value='';form(c)}};
 $('addemoji').onclick=()=>{const o=$('emoji').hidden;$('emoji').hidden=!o;$('addemoji').setAttribute('aria-expanded',o)};
-$('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;if(S.online){$('mcode').textContent=S.code;$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
+$('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;if(S.online){$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
 $('menubox').addEventListener('click',e=>{const b=e.target.closest('button'),m=b?.dataset.m;if(b?.dataset.l)return askAlerts();if(!m)return;
   if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){drawPrefs();$('setbox').showModal()}
   else if(m==='end'){$('askt').textContent=`End the series${S.online?' for everyone':''}?${S.phase==='play'?" The game you're in the middle of won't count.":''}`;$('ask').hidden=false;b.hidden=true;$('ask').scrollIntoView({block:'nearest'})}
@@ -397,12 +399,11 @@ $('names').oninput=e=>{if(!S.online)note('');if(!e.isComposing){const v=clip(e.t
 let field='name0';$('names').addEventListener('focusin',e=>{if(e.target.id)field=e.target.id});
 $('emoji').innerHTML=[['😀','smile'],['🦊','fox'],['🐱','cat'],['🐶','dog'],['🦄','unicorn'],['👑','crown'],['🚀','rocket'],['⭐','star']].map(([x,n])=>`<button data-e="${x}" aria-label="Add ${n}">${x}</button>`).join('');
 $('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)||$('name0');if(!x)return;i.value=clip(i.value+x);S.names[+i.id.slice(4)]=i.value;note('');save()};
-$('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');};
 $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
   if(blank){note('Add your name first.');blank.focus();return}
-  if(S.place==='apart'){const c=$('code').value;if((c||typing)&&c.length!==6)return note('Table codes have 6 letters or numbers.');
-    if(!c&&!hostCode){if(!$('host').value.trim()){note('You need a host code to start a table.');$('host').focus();return}setHost($('host').value)}
+  if(S.place==='apart'){const c=$('code').value;if(typing&&!c)return note('Paste the invite link you were sent.');
+    if(!c&&mustPass()){if(!$('host').value.trim()){note('Enter the passcode first. You only do this once.');$('host').focus();return}setHost($('host').value);needPass=false}
     Object.assign(S,{online:true,phase:'lobby'});connect(c);return}
   S.online=false;
   S.players=[{name:clip(S.names[0].trim()),cpu:false,score:null,wins:0,m:0},{name:'Computer',cpu:true,score:null,wins:0,m:0}];S.first=0;S.round=1;S.played=0;newRound()};
@@ -444,18 +445,21 @@ function wall(){const c=$('wall'),x=c.getContext('2d'),calm=calmNow(),d=Math.min
   wallRun=requestAnimationFrame(frame)}
 // opened by strangers, from an invite (code) and from the /?welcome link, which also works for people who already play
 let invited='';
-const known=()=>!!(S.names[0].trim()||tables.length||saved||hostCode);
-function intro(on,code=''){invited=code;$('join').hidden=!code;$('mygames').hidden=!!code||!known();$('codeform').hidden=$('solo').hidden=$('asking').hidden=!!code;
+const known=()=>!!(S.names[0].trim()||tables.length||saved||hostCode),trusted=()=>!!(tables.length||hostCode);
+function intro(on,code=''){invited=code;$('join').hidden=!code;$('mygames').hidden=!!code||!known();$('codeform').hidden=$('asking').hidden=!!code||trusted();$('solo').hidden=!!code;$('solo').textContent=trusted()?'Play the computer':'Play the computer, no passcode needed';$('doornote').hidden=true;
   $('doortext').textContent=code?"You're invited to a family game of dice. Roll, shut the tiles, lowest score wins.":'The classic dice game, with your family, on your own phones.';
   $('intro').hidden=!on;document.body.style.overflow=on?'hidden':'';cancelAnimationFrame(wallRun);if(on)wall()}
-const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have a host code?');$('askcode').href=$('askhost').href=ask;
+const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have the passcode?');$('askcode').href=$('askhost').href=ask;
 $('join').onclick=()=>{const c=invited;intro(false);form(c)};
 $('mygames').onclick=()=>{intro(false);if(S.phase==='home'){try{history.replaceState(history.state,'','/')}catch(e){}fromLink(true)}};
 $('solo').onclick=()=>{intro(false);S.place='cpu';S.phase='setup';deeper();draw()};
 $('codeform').onsubmit=async e=>{e.preventDefault();const v=$('anycode').value.trim().toUpperCase();if(!v)return $('anycode').focus();
-  // a table code joins that table. Anything else is treated as a host code and checked when the table is started
-  if(/^[A-HJ-NP-Z2-9]{6}$/.test(v)){const t=openTable(v);let ok=false;try{ok=await t.find()}catch(x){}t.close();if(ok){intro(false);form(v);return}}
-  setHost(v);intro(false);form('')};
+  const say=t=>{$('doornote').textContent=t;$('doornote').hidden=false},c=fromPaste($('anycode').value.trim());
+  // people sometimes paste an invite here, so that works too
+  if(c&&(v.length>6||await (async()=>{const t=openTable(c);try{return await t.find()}catch(x){return false}finally{t.close()}})())){intro(false);form(c);return}
+  try{const a=await api('/rest/v1/rpc/stb_pass',{method:'POST',body:JSON.stringify({p_host:v})});if(!a.ok)throw Error(a.status);
+    if(!await a.json())return say("That passcode isn't right. Check it, or ask Billy for it.")}catch(x){return say("Couldn't check the passcode. Try again in a moment.")}
+  setHost(v);intro(false);try{history.replaceState(history.state,'','/')}catch(x){}draw()};
 if(!online&&S.place==='apart')S.place='cpu';
 S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();if(online&&new URLSearchParams(location.search).has('welcome'))intro(true);else{fromLink(true);if(online&&S.phase==='home'&&$('intro').hidden&&!known()&&!standalone())intro(true)}setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
 }
