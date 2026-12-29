@@ -55,7 +55,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 #names input,#code{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
 #lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
-#net{margin:0 0 12px;background:var(--cream);color:var(--ink);border-radius:10px;padding:10px 14px}#net button{background:var(--cloth);color:#fff;margin-left:8px}
+#net{position:sticky;top:8px;z-index:2;margin:0 0 12px;background:var(--cream);color:var(--ink);border-radius:10px;padding:10px 14px}#net button{background:var(--cloth);color:#fff;margin-left:8px}
 details{margin-top:42px;background:var(--deep);border-radius:12px;padding:12px 16px}
 summary{cursor:pointer;font-weight:800;min-height:28px}
 li{margin:6px 0}ul{padding-left:20px}
@@ -120,8 +120,8 @@ function save(){try{localStorage.setItem('stb-setup',JSON.stringify({place:S.pla
 const pips=[,[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const drawDice=a=>$('dice').innerHTML=a.map(v=>`<div class="die" role="img" aria-label="${v}">${[...Array(9).keys()].map(i=>`<i class="${pips[v].includes(i)?'p':''}"></i>`).join('')}</div>`).join('');
 function opts(id,key,arr){$(id).innerHTML=arr.map(([v,t])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${S[key]==v}">${t}</button>`).join('')}
-function drawNames(){const c=S.place==='here'?S.mode+1:1;$('nl').textContent=c>1?'Names, in turn order':'Your name';
-  $('names').innerHTML=S.names.slice(0,c).map((x,i)=>`<input id="name${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(x)}">`).join('')}
+function drawNames(){const c=S.place==='here'?S.mode+1:1;$('nl').textContent=c>1?"Players' names, in turn order":"What's your name?";
+  $('names').innerHTML=S.names.slice(0,c).map((x,i)=>`<input id="name${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" placeholder="${c>1?`Player ${i+1} name`:'Type your name'}" value="${esc(x)}">`).join('')}
 function drawSetup(){opts('place','place',[...(online?[['apart','Different houses']]:[]),['here','Sharing this device'],['cpu','Against the computer']]);
   opts('mode','mode',[[1,'1 other'],[2,'2 others'],[3,'3 others'],[4,'4 others']]);
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
@@ -248,9 +248,12 @@ $('acts').onclick=e=>{const b=e.target.closest('button');if(b)act[b.dataset.a]()
 $('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.sel^=1<<b.dataset.i;S.hint=0;draw()}};
 $('setup').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
   S[k]=k==='level'||k==='place'?v:+v;S.open=(1<<S.n)-1;save();draw();document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus()});
-$('names').oninput=e=>{S.names[+e.target.id.slice(4)]=e.target.value;save()};
+$('names').oninput=e=>{if(!S.online)note('');S.names[+e.target.id.slice(4)]=e.target.value;save()};
 $('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join the table':'Start a table'};
-$('start').onclick=()=>{note('');if(S.place==='apart'){const c=$('code').value;if(c&&c.length!==6)return note('Table codes have 6 letters or numbers.');
+$('start').onclick=()=>{note('');
+  const blank=[...$('names').children].find(x=>!x.value.trim());
+  if(blank){note($('names').children.length>1?'Add a name for every player first.':'Add your name first.');blank.focus();return}
+  if(S.place==='apart'){const c=$('code').value;if(c&&c.length!==6)return note('Table codes have 6 letters or numbers.');
     Object.assign(S,{online:true,phase:'lobby'});leftGame='';connect(c);return}
   S.online=false;const c=S.place==='here'?S.mode+1:1;
   S.players=S.names.slice(0,c).map((x,i)=>({name:x.trim()||`Player ${i+1}`,cpu:false,score:null,wins:0}));
