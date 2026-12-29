@@ -53,8 +53,7 @@ const keepTables=()=>{try{localStorage.setItem('stb-tables',JSON.stringify(table
 function remember(){const who=seats.filter(s=>s.id!==myId).map(s=>s.name).join(', ')||tables.find(t=>t.code===S.code)?.who||'';
   tables=[{code:S.code,who},...tables.filter(t=>t.code!==S.code)].slice(0,6);keepTables()}
 const forget=c=>{tables=tables.filter(t=>t.code!==c);keepTables()};
-// the front screen: carry on with a game, or start one of three kinds
-const status={};
+// the front screen: the family's room for members, and a way in for everyone else
 const playing=()=>S.phase==='play'||S.phase==='over';
 // where this phone is playing right now, so that closing the game by accident reopens it there
 const wasIn=(()=>{try{return localStorage.getItem('stb-in')||''}catch(e){return''}})();
@@ -64,28 +63,43 @@ if(!saved||!Array.isArray(saved.players)||!['play','over'].includes(saved.phase)
 function saveGame(){if(S.online)return;
   saved=playing()?JSON.parse(JSON.stringify(Object.fromEntries(['phase','place','level','n','len','round','played','players','cur','first','open','roll','sel','step','last'].map(k=>[k,S[k]])))):null;
   try{saved?localStorage.setItem('stb-game',JSON.stringify(saved)):localStorage.removeItem('stb-game')}catch(e){}}
+let fam=[];
+const desk=!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const member=()=>online&&!!(hostCode||tables.length);
+const names=l=>l.length<2?l[0]||'':l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+// a seat is mine by its number, or by my name when I'm on another device
+const seatOf=g=>g.seats[myId]!=null?myId:Object.keys(g.seats).find(id=>g.seats[id].trim().toLowerCase()===clip(S.names[0].trim()).toLowerCase()&&S.names[0].trim());
+function describe(g){const id=seatOf(g),other=Object.keys(g.seats).filter(k=>k!==id).map(k=>g.seats[k]),on=g.phase==='play';
+  if(id)return{mine:1,hide:!other.length&&g.at>86400,empty:!other.length,turn:on&&g.cur===id,title:other.length?`You and ${names(other)}`:'Your new game',text:on?g.cur===id?"It's your turn":`Waiting for ${g.seats[g.cur]||'the next player'}`:g.phase==='over'?'Ready for the next round':other.length?'Ready when you are':'Nobody has joined yet'};
+  if(on||g.phase==='over')return{hide:g.at>3600,title:`${names(other)} ${other.length>1?'are':'is'} playing`,text:'Tap to watch'};
+  return{hide:g.at>86400||other.length>3,title:`${names(other)} ${other.length>1?'are':'is'} waiting to play`,text:'Tap to join'}}
 function drawHome(){
   if(!$('hdice').firstChild)$('hdice').innerHTML=cubes([5,3]);
-  const rows=(saved?`<button class="go" data-h="resume">Continue your game<small>${esc(saved.players.map(p=>p.name).join(', '))}</small></button>`:'')
-    +(online?tables.map(t=>{const s=status[t.code]||{};return`<button class="${s.mine?'go':''}" data-t="${t.code}">${t.who?`Play with ${esc(clip2(t.who))}`:'Your new game'}<small>${esc(s.text||'Tap to go back to this game')}</small></button>`}).join(''):'');
-  $('cont').innerHTML=rows?`<p>Keep playing</p>${rows}`:'';
-  $('ways').innerHTML=(rows?'<p>Start something new</p>':'')+[...(online?[['apart','Play with family','Everyone on their own phone']]:[]),['cpu','Play the computer','Just you']].map(([v,t,d],i)=>`<button class="${!rows&&!i?'go':''}" data-w="${v}">${t}<small>${d}</small></button>`).join('')+(online&&standalone()?'<button class="quiet" data-h="code">Paste an invite link</button>':'')}
-async function checkTables(){if(!online)return;
-  await Promise.all(tables.map(async({code})=>{const t=openTable(code);let s=null;t.sub(x=>s=x);
-    try{if(!await t.find())forget(code);else{const g=clean(s.game),on=g&&g.phase==='play',p=on&&g.players[g.cur],mineNow=on&&p.id===myId;
-      status[code]={mine:mineNow,text:on?mineNow?"It's your turn":`Waiting for ${p.name}`:g&&g.phase==='over'?'Ready for the next game':'No game going right now'}}}catch(e){}t.close()}));
+  const l=fam.map(g=>({g,...describe(g)})).filter(x=>!x.hide),btn=x=>`<button class="${x.turn?'go':''}" data-t="${x.g.code}">${esc(clip2(x.title))}<small>${esc(x.text)}</small></button>`,mineL=l.filter(x=>x.mine).sort((a,b)=>!!b.turn-!!a.turn).slice(0,6),rest=l.filter(x=>!x.mine).slice(0,6),turn=mineL.some(x=>x.turn);
+  const cpuGo=saved?`<button data-h="resume">You and the computer<small>${saved.phase==='play'?'Carry on with your game':'Ready for the next round'}</small></button>`:'';
+  $('cont').innerHTML=(mineL.length||cpuGo?`<p>Your games</p>${mineL.map(btn).join('')}${cpuGo}`:'')+(rest.length?`<p>In your family</p>${rest.map(btn).join('')}`:'');
+  $('ways').innerHTML=(member()?`<button class="${turn?'':'go'}" data-w="new">Start a game<small>Then invite your family</small></button>`:online?'<button class="go" data-w="apart">Play with family<small>Enter your family code</small></button>':'')+'<button data-w="cpu">Play the computer<small>Just you</small></button>'+(online&&standalone()?'<button class="quiet" data-h="code">Paste an invite link</button>':'');
+  const all=[...new Set(fam.flatMap(g=>Object.values(g.seats)))];$('ways').insertAdjacentHTML('beforeend',member()&&all.length>1?`<p class="who">Your family: ${esc(all.slice(0,12).join(', '))}</p>`:'')}
+async function checkTables(){if(!member())return;
+  try{const a=await api('/rest/v1/rpc/stb_family',{method:'POST',body:JSON.stringify({p_host:hostCode,p_id:myId})});if(!a.ok)return;const s=await a.json();
+    // the code may have been changed since this device saved it
+    if(hostCode&&!s.code_ok){setHost('');if(!tables.length){fam=[];if(S.phase==='home')drawHome();return}}
+    fam=(Array.isArray(s.games)?s.games:[]).filter(g=>/^[A-Z0-9]{6}$/.test(g?.code)&&g.seats&&typeof g.seats==='object').map(g=>({code:g.code,at:Number(g.at)||0,phase:String(g.phase||''),cur:String(g.cur||''),seats:Object.fromEntries(Object.entries(g.seats).slice(0,4).map(([k,n])=>[k,clip(n??'Player')]))}));
+    let more=false;for(const g of fam)if(g.seats[myId]!=null&&!tables.some(t=>t.code===g.code)){tables.push({code:g.code,who:Object.keys(g.seats).filter(k=>k!==myId).map(k=>g.seats[k]).join(', ')});more=true}if(more){tables=tables.slice(0,6);keepTables()}}catch(e){return}
   if(S.phase==='home')drawHome()}
+// one tap to a new game: use the empty one that's already open, if there is one
+function newGame(){const e=fam.find(g=>describe(g).empty&&!describe(g).hide);if(!S.names[0].trim())return form('');if(e)return goTable(e.code);Object.assign(S,{place:'apart',online:true,phase:'lobby'});deeper();connect('')}
 const clip2=s=>String(s).slice(0,180);
 let hostCode='';try{hostCode=localStorage.getItem('stb-host')||''}catch(e){}
 const setHost=v=>{hostCode=String(v).trim().slice(0,24);try{hostCode?localStorage.setItem('stb-host',hostCode):localStorage.removeItem('stb-host')}catch(e){}};
 let typing=false,needPass=false; // pasting an invite link by hand, and whether the server asked for the passcode
-const mustPass=()=>needPass||!hostCode&&!tables.length;
+const mustPass=()=>needPass||!member();
 function drawSetup(){const c=$('code').value.trim(),ap=S.place==='apart';
-  $('sh').textContent=ap?c?"You're invited":'Play with family':'Play the computer';
+  $('sh').textContent=ap?c?"You're invited":typing?'Join a game':mustPass()?'Play with family':'Start a game':'Play the computer';
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('lv').hidden=S.place!=='cpu';$('mlv').hidden=ap;opts('mlen','len',lens(2));
-  $('hv').hidden=!ap||!!c||typing||!mustPass();$('sv').hidden=ap;$('cv').hidden=!ap||!typing;
-  $('start').textContent=!ap?'Start game':c||typing?'Join the game':'Start a game';drawNames()}
+  $('hv').hidden=!ap||!!c||typing||!mustPass();$('nv').hidden=ap&&!c&&(typing||mustPass());$('sv').hidden=ap;$('cv').hidden=!ap||!typing;
+  $('start').textContent=!ap?'Start game':c||typing?'Join the game':mustPass()?'Enter':'Start a game';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
     t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}" style="--i:${i}">${i+1}</button>`).join('')}
@@ -107,6 +121,7 @@ function draw(){
   if(playing()){const low=done.length?Math.min(...done.map(p=>p.score)):null;
     $('lead').textContent=[top?ahead.length===1?`👑 ${ahead[0].name} leads with ${top} ${top===1?'win':'wins'}`:`👑 ${ahead.map(p=>p.name).join(' and ')} are tied for the lead`:'',S.phase==='play'&&low!=null?`Score to beat: ${low}`:''].filter(Boolean).join('. ')||'No wins yet. Lowest score takes the first one.'}
   if(!(S.phase==='over'||end))stopBoom();
+  document.body.classList.toggle('playing',playing());
   if(front)return drawHome();
   if(lob)return drawLobby();if(set)return drawSetup();
   const ready=S.phase==='play'&&S.step==='roll'&&mine()&&!busy;
@@ -133,7 +148,7 @@ function draw(){
   else{const s=total(S.open),r=S.roll.reduce((x,y)=>x+y),k=S.players.filter(p=>p.score==null).length;
     m=s?`${n} rolled ${r}. Nothing adds up to ${r}, so ${n} scores ${s}.`:`${n} shut the box! Score: 0.`;
     if(mine()||!S.online)a=[['next',k>1?`Next: ${esc(S.players[(S.cur+1)%S.players.length].name)}`:'See who won',1]]}
-  if(S.online&&S.phase==='play'&&!mine())a=[['nudge',nudged>Date.now()?`Nudged ${n}`:`Nudge ${n}`,1,nudged>Date.now()],['text',`Text ${n}`,0]];
+  if(S.online&&S.phase==='play'&&!mine())a=[['nudge',nudged>Date.now()?`Nudged ${n}`:`Nudge ${n}`,1,nudged>Date.now()]];if(!desk)a.push(['text',`Text ${n}`,0]);
   const had=$('acts').contains(document.activeElement);
   $('msg').innerHTML=m;$('acts').innerHTML=a.map(([id,t,main,off])=>`<button data-a="${id}" class="${main?'main':''}" ${off?'disabled':''}>${t}</button>`).join('');
   if(had)$('acts').querySelector('button:not(:disabled)')?.focus();
@@ -143,7 +158,7 @@ let prefs={sound:1,buzz:1,calm:0};try{Object.assign(prefs,JSON.parse(localStorag
 const calmNow=()=>!!prefs.calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const buzz=p=>{if(prefs.buzz&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(p)};
 function drawPrefs(){document.documentElement.classList.toggle('calm',!!prefs.calm);
-  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your passcode: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
+  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your family code: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
 let hiss=null;
 // a knock on wood: a short burst of filtered noise over a low thump
 function knock(at,pitch,vol){if(!prefs.sound||ear?.state!=='running')return;try{
@@ -232,12 +247,12 @@ function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Obje
 // one rivalry for each table, the one being played first
 async function showBoard(){const all=online?[...tables].sort((x,y)=>(y.code===S.code&&S.online)-(x.code===S.code&&S.online)):[],got={};
   const title=t=>t.who?`You and ${clip2(t.who)}`:'Your game';
-  $('views').innerHTML=[['rank','Standings'],['date','By date'],['table','By table']].map(([v,t])=>`<button data-view="${v}" aria-pressed="${view===v}">${t}</button>`).join('');
+  $('views').innerHTML=[['rank','Standings'],['date','By date'],['table','By group']].map(([v,t])=>`<button data-view="${v}" aria-pressed="${view===v}">${t}</button>`).join('');
   if(view!=='rank'){const v=view,list=all.map(t=>({title:title(t),games:null}));if(!$('scorebox').open)$('scorebox').showModal();
     const show=()=>{if(view===v)$('ranks').innerHTML=(bad?"<p>Some games couldn't be loaded. Check your connection.</p>":'')+(list.some(t=>!t.games)?'<p>Loading…</p>':gamesList([...list,{title:'Against the computer',games:past}],v))};let bad=false;show();
     await Promise.all(all.map(async(t,i)=>{const o=openTable(t.code);try{list[i].games=await o.games()||[]}catch(e){list[i].games=[];bad=true}o.close()}));return show()}
   const show=()=>{if(view==='rank')$('ranks').innerHTML=all.map(t=>{const g=got[t.code],inside=S.online&&t.code===S.code&&playing();
-    return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your game'}</h3>${g?g.gone?"<p>This table isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button><a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a></div>`:''}`}).join('')
+    return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your game'}</h3>${g?g.gone?"<p>This game isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button>${desk?'':`<a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a>`}</div>`:''}`}).join('')
     +`<h3>Against the computer</h3>${ranks(local(),'No finished games yet.')}`};
   show();if(!$('scorebox').open)$('scorebox').showModal();
   await Promise.all(all.map(async({code})=>{if(S.online&&live&&code===S.code){got[code]={board};return show()}
@@ -260,7 +275,8 @@ async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.
   const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'shut-the-box-result.png',{type:'image/png'}),say=`${head} Play Shut the box: ${location.origin}`;
   if(navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file],text:say})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);tell('Scorecard saved')}
-$('gear').onclick=()=>{drawPrefs();$('setbox').showModal()};
+$('myname').oninput=e=>{if(!e.isComposing){const v=clip(e.target.value);if(v!==e.target.value)e.target.value=v}S.names[0]=e.target.value;save()};
+$('gear').onclick=()=>{$('myname').value=S.names[0];drawPrefs();$('setbox').showModal()};
 $('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='intro'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return intro(true)}prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
 $('setbox').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(l==='alert')askAlerts();if(l==='alertoff')dropAlerts()});
 $('help').onclick=()=>$('helpbox').showModal();$('scores').onclick=showBoard;
@@ -274,7 +290,7 @@ function openTable(code){
   let v=0,now=null,stop=false,miss=0,tick=0;const subs=[];
   const got=s=>{if(stop||!s||s.v<=v)return;v=s.v;now=s;subs.forEach(f=>f(s))};
   const poll=async()=>{clearTimeout(tick);if(stop)return;
-    if(!document.hidden)try{const s=await call('stb_get');if(stop)return;got(s);if(miss>2)note('');miss=0}catch(e){if(++miss===3&&!stop)note('Connection lost. Still trying to reach the table.')}
+    if(!document.hidden)try{const s=await call('stb_get');if(stop)return;got(s);if(miss>2)note('');miss=0}catch(e){if(++miss===3&&!stop)note('Connection lost. Still trying to reconnect.')}
     clearTimeout(tick);if(!stop)tick=setTimeout(poll,1000)};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop)poll()});
   const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s);if(fn!=='stb_open')ping(code)};
@@ -303,13 +319,13 @@ function enter(g){const dropped=S.phase==='play'&&S.gid===g.gid&&S.cur===g.cur?S
   clearTimeout(timer);busy=false;const was=S.phase==='play'&&mine();Object.assign(S,g,{sel:0,hint:0});if(S.phase==='play'&&!was&&mine())tell("It's your turn!");fresh?throwDice(g.roll,draw):draw()}
 function drawLobby(){const g=clean(raw),on=g&&g.phase!=='ended';$('lsum').textContent=`Game options: ${lens(seats.length).find(x=>x[0]===S.len)[1].toLowerCase()}, ${S.n} tiles`;opts('llen','len',lens(seats.length));opts('lsize','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);
-  $('ltext').textContent=!live?'Connecting to the table…':seats.length<2?'Waiting for someone else to join. Send them the invite link.':on?'A game is already going.':'Everyone here? Start when you\'re ready.';
+  $('ltext').textContent=!live?'Connecting…':seats.length<2?'Now invite someone. They just open the link and add a name.':on?'A game is already going.':'Everyone here? Start when you\'re ready.';
   $('who').innerHTML=seats.map(s=>`<div><span>${esc(s.name)}${s.id===myId?' (you)':''}</span><button data-out="${esc(s.id)}">${s.id===myId?'Leave':'Remove'}</button></div>`).join('');
   if(dup&&!seats.some(s=>s.id===dup.id))dup=null;
   drawAlerts();
-  if(dup&&!seated()){$('ltext').textContent=`${dup.name} is already at this table. Is that you?`;$('lacts').innerHTML='<button class="main" data-l="me">Yes, that\'s me</button><button data-l="notme">No, I\'ll change my name</button>';return}
+  if(dup&&!seated()){$('ltext').textContent=`${dup.name} is already in this game. Is that you?`;$('lacts').innerHTML='<button class="main" data-l="me">Yes, that\'s me</button><button data-l="notme">No, I\'ll change my name</button>';return}
   $('lacts').innerHTML=(on?`<button class="main" data-l="watch">${g.players.some(p=>p.id===myId)?'Back to the game':'Watch the game'}</button>`:'')
-    +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>3?'disabled':''}>${seats.length>3?'Table is full':'Sit down'}</button>`:'')
+    +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>3?'disabled':''}>${seats.length>3?'Game is full':'Join in'}</button>`:'')
     +`<button class="${on?'':'main'}" data-l="deal" ${live&&seated()&&seats.length>1?'':'disabled'}>${on?'Start a new game instead':'Start game'}</button>`
     +(live&&seated()&&seats.length>1&&!on?`<button data-l="poke" ${nudged>Date.now()?'disabled':''}>${nudged>Date.now()?'Nudge sent':'Nudge everyone to come play'}</button>`:'')}
 let nudged=0;
@@ -324,12 +340,12 @@ const link=()=>location.origin+'/?t='+S.code;
 async function connect(code){
   db?.close();const t=db=openTable(code||newCode());live=false;raw=null;seats=[];S.code=t.code;draw();
   try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;forget(code);form('');note("That game isn't there any more. Ask for a new invite, or start your own game.");return}}
-  catch(e){if(db===t){form(code||'');if(e.message==='host'){const tried=hostCode;setHost('');needPass=true;draw();$('host').value=tried;note(tried?"That passcode isn't right. Check it, or ask Billy for a new one.":'Enter the passcode first. You only do this once.');return}note("Couldn't reach the table. Check your connection and try again.")}return}
+  catch(e){if(db===t){form(code||'');if(e.message==='host'){const tried=hostCode;setHost('');needPass=true;draw();$('host').value=tried;note(tried?"That code isn't right any more. Ask Billy for the new one.":'Enter your family code first. You only do this once.');return}note("Couldn't connect. Check your connection and try again.")}return}
   if(db!==t)return;
   live=true;history.replaceState({in:1},'','/?t='+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
   let first=true,heard=0;t.sub(s=>{const nd=s.nudge,at=Number(nd?.at)||0;if(at>heard){if(!first&&Array.isArray(nd.to)&&nd.to.includes(myId))poked(clip(nd.from),!!nd.turn);heard=at}
     const had=seats.map(x=>x.id);raw=s.game;board=s.board||{};seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:clip(x?.name??'Player'),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);
-    if(seated())remember();if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take();callAll()});
+    if(seated())remember();if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the game`);first=false;take();callAll()});
   sit();draw();t.start()}
 const pushy='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 let subbed=false,asking=false;
@@ -364,9 +380,11 @@ addEventListener('popstate',()=>{const d=document.querySelector('dialog[open]');
 function form(c){home();S.place='apart';S.phase='setup';$('code').value=c;deeper();draw()}
 function deal(){S.players=seats.slice(0,4).map(s=>({id:s.id,name:s.name,score:null,wins:0,m:0}));Object.assign(S,{gid:rid(),first:0,round:1,played:0});newRound()}
 function toLobby(){clearTimeout(timer);busy=false;Object.assign(S,{phase:'lobby',open:(1<<S.n)-1,sel:0,hint:0,roll:null,stamp:''});take()}
-$('invite').onclick=async()=>{const b=$('invite'),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Share link',2500)};
-  if(navigator.share)try{return await navigator.share({title:'Shut the box',text:'Come play Shut the box with me',url:link()})}catch(e){if(e.name==='AbortError')return}
+$('sms').hidden=$('msms').hidden=desk;$('mcopy').hidden=!desk;if(desk){$('invite').textContent='Copy invite';$('invite').className='main'}
+const copyInvite=async e=>{const b=e.currentTarget,was=b.textContent,say=t=>{b.textContent=t;setTimeout(()=>b.textContent=was,2500)};
+  if(navigator.share&&!desk)try{return await navigator.share({title:'Shut the box',text:'Come play Shut the box with me',url:link()})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link());say('Link copied')}catch(e){note('Send this link: '+link())}};
+$('invite').onclick=$('mcopy').onclick=copyInvite;
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='invite')return;const l=b.dataset.l;
   if(b.dataset.out===myId)seat(myId).delete().catch(()=>{}).then(home);else if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
   else if(b.dataset.k){S[b.dataset.k]=+b.dataset.v;S.open=(1<<S.n)-1;save();draw()}
@@ -384,14 +402,16 @@ $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;note('');
   if(b.dataset.h==='code'){S.place='apart';S.phase='setup';typing=true;$('code').value='';deeper();draw();$('paste').focus()}
   else if(b.dataset.h){Object.assign(S,saved,{online:false});busy=false;deeper();go()}
   else if(b.dataset.t){if(S.names[0].trim())goTable(b.dataset.t);else form(b.dataset.t)}
+  else if(b.dataset.w==='new')newGame();
   else{S.place=b.dataset.w;S.phase='setup';typing=false;$('code').value='';save();deeper();draw();scrollTo(0,0)}};
 $('back').onclick=()=>{note('');home()};
 const fromPaste=t=>(/[?&]t=([A-Z0-9]{6})\b/i.exec(t)||/#([A-Z0-9]{6})$/i.exec(t)||/^([A-Z0-9]{6})$/i.exec(t)||[])[1]?.toUpperCase()||'';
 $('paste').oninput=e=>{const c=fromPaste(e.target.value.trim());if(c){typing=false;e.target.value='';form(c)}};
 $('addemoji').onclick=()=>{const o=$('emoji').hidden;$('emoji').hidden=!o;$('addemoji').setAttribute('aria-expanded',o)};
-$('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;if(S.online){$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
-$('menubox').addEventListener('click',e=>{const b=e.target.closest('button'),m=b?.dataset.m;if(b?.dataset.l)return askAlerts();if(!m)return;
-  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){drawPrefs();$('setbox').showModal()}
+$('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;$('minvite').hidden=S.online||!online;if(S.online){$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
+$('menubox').addEventListener('click',e=>{const b=e.target.closest('button'),m=b?.dataset.m;if(b?.id==='mcopy')return;if(b?.dataset.l)return askAlerts();if(!m)return;
+  if(m==='invite'){$('menubox').close();home();if(member())newGame();else form('');return}
+  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){$('myname').value=S.names[0];drawPrefs();$('setbox').showModal()}
   else if(m==='end'){$('askt').textContent=`End the series${S.online?' for everyone':''}?${S.phase==='play'?" The game you're in the middle of won't count.":''}`;$('ask').hidden=false;b.hidden=true;$('ask').scrollIntoView({block:'nearest'})}
   else if(m==='no'){$('ask').hidden=true;$('mend').hidden=false}
   else{$('menubox').close();m==='yes'?endSeries():home()}});
@@ -399,12 +419,14 @@ $('names').oninput=e=>{if(!S.online)note('');if(!e.isComposing){const v=clip(e.t
 let field='name0';$('names').addEventListener('focusin',e=>{if(e.target.id)field=e.target.id});
 $('emoji').innerHTML=[['😀','smile'],['🦊','fox'],['🐱','cat'],['🐶','dog'],['🦄','unicorn'],['👑','crown'],['🚀','rocket'],['⭐','star']].map(([x,n])=>`<button data-e="${x}" aria-label="Add ${n}">${x}</button>`).join('');
 $('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)||$('name0');if(!x)return;i.value=clip(i.value+x);S.names[+i.id.slice(4)]=i.value;note('');save()};
-$('start').onclick=()=>{note('');
-  const blank=[...$('names').children].find(x=>!x.value.trim());
-  if(blank){note('Add your name first.');blank.focus();return}
-  if(S.place==='apart'){const c=$('code').value;if(typing&&!c)return note('Paste the invite link you were sent.');
-    if(!c&&mustPass()){if(!$('host').value.trim()){note('Enter the passcode first. You only do this once.');$('host').focus();return}setHost($('host').value);needPass=false}
-    Object.assign(S,{online:true,phase:'lobby'});connect(c);return}
+async function tryCode(v,say){try{const a=await api('/rest/v1/rpc/stb_pass',{method:'POST',body:JSON.stringify({p_host:v})});if(!a.ok)throw Error(a.status);
+    if(!await a.json()){say("That code isn't right. Check it, or ask Billy for a code.");return false}}catch(x){say("Couldn't check the code. Try again in a moment.");return false}
+  setHost(v);needPass=false;return true}
+$('start').onclick=async()=>{note('');const c=$('code').value,ap=S.place==='apart';
+  if(ap&&typing&&!c)return note('Paste the invite link you were sent.');
+  if(ap&&!c&&mustPass()){const v=$('host').value.trim();if(!v){note('Enter your family code, or ask Billy for one.');$('host').focus();return}if(await tryCode(v,note)){$('host').value='';home()}return}
+  const blank=$('name0');if(!blank.value.trim()){note('Add your name first.');blank.focus();return}
+  if(ap){Object.assign(S,{online:true,phase:'lobby'});connect(c);return}
   S.online=false;
   S.players=[{name:clip(S.names[0].trim()),cpu:false,score:null,wins:0,m:0},{name:'Computer',cpu:true,score:null,wins:0,m:0}];S.first=0;S.round=1;S.played=0;newRound()};
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
@@ -414,6 +436,10 @@ function fromLink(first){const q=new URLSearchParams(location.search),t=(q.get('
   if(c&&!(standalone()&&tables.length)){if(tables.some(t=>t.code===c)&&S.names[0].trim())return goTable(c);if(first===true)return intro(true,c);return form(c)}
   // the icon may carry an old invite, so what matters is where this phone was playing
   if(first!==true||!wasIn)return;if(wasIn==='local'){if(saved){Object.assign(S,saved,{online:false});deeper();go()}}else goTable(wasIn)}
+// on a computer: Space rolls, and the number keys pick tiles
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||!$('intro').hidden||S.phase!=='play'||!mine()||busy||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
+  if(e.key===' '&&S.step==='roll'){e.preventDefault();return roll(2)}
+  const i='1234567890-='.indexOf(e.key);if(i>=0&&S.step==='pick'){const b=$('tiles').children[i];if(b&&!b.disabled)b.click()}});
 // ---------- the landing screen: a sped-up game that multiplies ----------
 // To use a real clip, add clip.mp4 to this folder and set CLIP to '/clip.mp4'. It then plays in every frame
 const CLIP='';
@@ -446,10 +472,10 @@ function wall(){const c=$('wall'),x=c.getContext('2d'),calm=calmNow(),d=Math.min
 // opened by strangers, from an invite (code) and from the /?welcome link, which also works for people who already play
 let invited='';
 const known=()=>!!(S.names[0].trim()||tables.length||saved||hostCode),trusted=()=>!!(tables.length||hostCode);
-function intro(on,code=''){invited=code;$('join').hidden=!code;$('mygames').hidden=!!code||!known();$('codeform').hidden=$('asking').hidden=!!code||trusted();$('solo').hidden=!!code;$('solo').textContent=trusted()?'Play the computer':'Play the computer, no passcode needed';$('doornote').hidden=true;
+function intro(on,code=''){invited=code;$('join').hidden=!code;$('mygames').hidden=!!code||!known();$('codeform').hidden=$('asking').hidden=!!code||trusted();$('solo').hidden=!!code;$('solo').textContent=trusted()?'Play the computer':'Play the computer, no code needed';$('doornote').hidden=true;
   $('doortext').textContent=code?"You're invited to a family game of dice. Roll, shut the tiles, lowest score wins.":'The classic dice game, with your family, on your own phones.';
   $('intro').hidden=!on;document.body.style.overflow=on?'hidden':'';cancelAnimationFrame(wallRun);if(on)wall()}
-const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have the passcode?');$('askcode').href=$('askhost').href=ask;
+const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have a code?');$('askcode').href=$('askhost').href=ask;
 $('join').onclick=()=>{const c=invited;intro(false);form(c)};
 $('mygames').onclick=()=>{intro(false);if(S.phase==='home'){try{history.replaceState(history.state,'','/')}catch(e){}fromLink(true)}};
 $('solo').onclick=()=>{intro(false);S.place='cpu';S.phase='setup';deeper();draw()};
@@ -457,9 +483,8 @@ $('codeform').onsubmit=async e=>{e.preventDefault();const v=$('anycode').value.t
   const say=t=>{$('doornote').textContent=t;$('doornote').hidden=false},c=fromPaste($('anycode').value.trim());
   // people sometimes paste an invite here, so that works too
   if(c&&(v.length>6||await (async()=>{const t=openTable(c);try{return await t.find()}catch(x){return false}finally{t.close()}})())){intro(false);form(c);return}
-  try{const a=await api('/rest/v1/rpc/stb_pass',{method:'POST',body:JSON.stringify({p_host:v})});if(!a.ok)throw Error(a.status);
-    if(!await a.json())return say("That passcode isn't right. Check it, or ask Billy for it.")}catch(x){return say("Couldn't check the passcode. Try again in a moment.")}
-  setHost(v);intro(false);try{history.replaceState(history.state,'','/')}catch(x){}draw()};
+  if(!await tryCode(v,say))return;
+  intro(false);try{history.replaceState(history.state,'','/')}catch(x){}draw();checkTables()};
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();if(online&&new URLSearchParams(location.search).has('welcome'))intro(true);else{fromLink(true);if(online&&S.phase==='home'&&$('intro').hidden&&!known()&&!standalone())intro(true)}setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
+S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();if(online&&new URLSearchParams(location.search).has('welcome'))intro(true);else{fromLink(true);if(online&&S.phase==='home'&&$('intro').hidden&&!known()&&!standalone())intro(true)}setInterval(()=>{if(S.phase==='home'&&!document.hidden)checkTables()},6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
 }
