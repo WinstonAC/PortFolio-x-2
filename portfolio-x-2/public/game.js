@@ -112,7 +112,7 @@ function drawTiles(){const t=$('tiles');
 function draw(){
   const lob=S.phase==='lobby',front=S.phase==='home',end=S.phase==='ended',set=front||lob||S.phase==='setup';
   $('home').hidden=!front;$('setup').hidden=S.phase!=='setup';$('lobby').hidden=!lob;$('play').hidden=set;
-  $('help').hidden=$('scores').hidden=$('gear').hidden=!front;$('menu').hidden=!playing();$('back').hidden=front||playing();$('back').textContent=lob||end?'Home':'Back';
+  $('help').hidden=$('scores').hidden=$('gear').hidden=!front;$('menu').hidden=!playing();$('back').hidden=front||playing();
   if(!playing()&&$('menubox').open)$('menubox').close();
   drawTiles();if(!set)saveGame();if(playing()||end)stay(playing()?S.online?S.code:'local':'');$('tally').innerHTML='';
   $('seats').innerHTML=set||end?'':S.players.map((p,i)=>`<div class="${S.phase==='play'&&i===S.cur?'now':''}">${esc(p.name)}<b>${S.phase==='play'&&i===S.cur?total(S.open):p.score??'–'}</b><small>${S.len>1?`${p.m} of ${need()} wins`:`${p.wins} ${p.wins===1?'win':'wins'}`}</small></div>`).join('');
@@ -157,7 +157,7 @@ function draw(){
 let prefs={sound:1,buzz:1,calm:0};try{Object.assign(prefs,JSON.parse(localStorage.getItem('stb-prefs')||'{}'))}catch(e){}
 const calmNow=()=>!!prefs.calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const buzz=p=>{if(prefs.buzz&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(p)};
-function drawPrefs(){document.documentElement.classList.toggle('calm',!!prefs.calm);
+function drawPrefs(){$('outask').hidden=true;$('logout').hidden=false;$('outbox').hidden=!known();document.documentElement.classList.toggle('calm',!!prefs.calm);
   $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your family code: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
 let hiss=null;
 // a knock on wood: a short burst of filtered noise over a low thump
@@ -276,6 +276,13 @@ async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.
   if(navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file],text:say})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);tell('Scorecard saved')}
 $('myname').oninput=e=>{if(!e.isComposing){const v=clip(e.target.value);if(v!==e.target.value)e.target.value=v}S.names[0]=e.target.value;save()};
+// forget this person on this device. Family games stay online, and come back with the family code or an invite
+$('logout').onclick=()=>{const cpu=Object.keys(local()).length?' Your scores against the computer are only on this device, so they\'ll be deleted.':'';
+  $('outtext').textContent=(hostCode?`To come back, enter your family code (${hostCode.toUpperCase()}) and the same name, ${S.names[0].trim()||'which you haven\'t chosen yet'}.`:tables.length?"This device doesn't have your family code. To get back in, you'll need the code or an invite link.":'This device will forget your name and settings.')+cpu;
+  $('outask').hidden=false;$('logout').hidden=true;$('outask').scrollIntoView({block:'nearest'})};
+$('outno').onclick=()=>{$('outask').hidden=true;$('logout').hidden=false};
+$('outyes').onclick=async()=>{$('outyes').disabled=true;if(pushy&&subbed)await Promise.race([dropAlerts(),new Promise(r=>setTimeout(r,3000))]);
+  try{Object.keys(localStorage).filter(k=>k.startsWith('stb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace('/')};
 $('gear').onclick=()=>{$('myname').value=S.names[0];drawPrefs();$('setbox').showModal()};
 $('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='intro'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return intro(true)}prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
 $('setbox').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(l==='alert')askAlerts();if(l==='alertoff')dropAlerts()});
