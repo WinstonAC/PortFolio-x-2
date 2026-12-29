@@ -4,6 +4,14 @@
 <meta name="description" content="Shut the box, the dice game. Play the computer, share one phone, or play live with family in other houses.">
 <meta property="og:title" content="Shut the box">
 <meta property="og:description" content="Roll the dice, shut the tiles, lowest score wins.">
+<meta property="og:image" content="https://billycampbell.dev/invite.png">
+<meta property="og:url" content="https://billycampbell.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shut the box">
 <meta name="theme-color" content="#0b2e21">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2c14e'/%3E%3Cg fill='%231d120a'%3E%3Ccircle cx='10' cy='10' r='3'/%3E%3Ccircle cx='16' cy='16' r='3'/%3E%3Ccircle cx='22' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,18 +38,25 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 #seats small{font-size:13px}
 #box{background:linear-gradient(160deg,var(--wood),var(--wood2));border-radius:14px;padding:16px;box-shadow:0 0 0 2px var(--edge),0 14px 0 -2px #2f1a09,0 26px 24px #0007}
 #tiles{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;background:#2f1a09;border-radius:6px 6px 0 0;padding:8px 8px 12px}
-#tiles button{padding:0;height:74px;border-radius:5px;background:linear-gradient(#f4d49c,#e3b672);color:var(--ink);font:700 25px "Libre Baskerville",Georgia,serif;box-shadow:inset 0 -5px 0 #b98343,0 3px 4px #0006;transition:transform .2s}
-#tiles .sel{background:var(--gold);color:var(--ink);box-shadow:inset 0 -5px 0 #b98517,0 0 0 2px #fff;transform:translateY(5px)}
+#tiles{perspective:700px}
+#tiles button{padding:0;height:74px;border-radius:5px;background:linear-gradient(#f4d49c,#e3b672);color:var(--ink);font:700 25px "Libre Baskerville",Georgia,serif;box-shadow:inset 0 -5px 0 #b98343,0 3px 4px #0006;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+#tiles.deal button{transition-delay:calc(var(--i)*45ms)}
+#tiles .sel{background:var(--gold);box-shadow:inset 0 -5px 0 #b98517,0 0 0 2px #fff;transform:translateY(-9px) scale(1.04)}
+#tiles.stuck button:not(.shut){animation:shake .4s 2}
+@keyframes shake{25%{transform:translateX(-3px) rotate(-2deg)}75%{transform:translateX(3px) rotate(2deg)}}
 #tiles .hint{box-shadow:inset 0 -5px 0 #b98343,0 0 0 4px #fff}
-#tiles .shut{background:#5a3517;color:#b98a52;box-shadow:inset 0 5px 6px #0006;transform:scaleY(.55);cursor:default}
+#tiles .shut{background:#5a3517;color:#b98a52;box-shadow:inset 0 5px 6px #0006;transform:rotateX(66deg);transition-timing-function:cubic-bezier(.5,0,.6,1.4);cursor:default}
 #tiles button:disabled{cursor:default}
 @media(max-width:600px){main{padding-inline:8px}header{padding-inline:6px}#box{padding:8px}#tiles{gap:3px;padding:5px 4px 9px}#tiles button{height:104px;font-size:clamp(15px,4.7vw,22px);letter-spacing:-.05em}}
 #felt{background:var(--felt);border-radius:0 0 6px 6px;box-shadow:inset 0 8px 18px #000a;padding:20px 16px;min-height:290px;display:grid;align-content:center;text-align:center}
-#dice{display:flex;justify-content:center;gap:20px;min-height:76px;margin-bottom:12px}
-.die{width:72px;height:72px;border-radius:14px;background:linear-gradient(145deg,#fffdf4,#e9dcbd);box-shadow:0 6px 0 #a8997a,0 12px 14px #0009;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px}
-.die i{width:13px;height:13px;border-radius:50%;place-self:center}.die .p{background:var(--ink)}
-.rolling .die{animation:tumble .3s linear infinite}
-@keyframes tumble{50%{transform:translateY(-14px) rotate(24deg)}}
+#felt{overflow:hidden}
+#dice{display:flex;justify-content:center;align-items:center;gap:30px;min-height:104px;margin-bottom:10px;perspective:800px}
+#dice.ready{cursor:pointer}#dice.ready .die{animation:nudge 1.8s ease-in-out infinite}#dice.ready .die+.die{animation-delay:.15s}
+@keyframes nudge{0%,60%,100%{transform:none}70%{transform:translateY(-9px) rotate(-7deg)}80%{transform:translateY(0) rotate(5deg)}}
+.die{width:66px;height:66px;transform-style:preserve-3d;filter:none}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.cube>div{position:absolute;inset:0;border-radius:11px;background:linear-gradient(145deg,#fffdf4,#e6d8b6);box-shadow:inset 0 0 0 1px #cdbd95;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;backface-visibility:hidden}
+.cube i{width:12px;height:12px;border-radius:50%;place-self:center}.cube .p{background:var(--ink)}
 #msg{font-size:19px;font-weight:800;line-height:1.35;margin:0 auto 14px;max-width:32em;overflow-wrap:anywhere}
 #acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:48px}
 #acts button,.alt{background:#0d4431}
@@ -54,35 +69,56 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 .opts [aria-pressed=true]{background:var(--cream);color:var(--ink);font-weight:800}
 #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 #names input::placeholder,#code::placeholder{color:#b5d6c6;opacity:1}#names input,#code{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
-#lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
+#lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#send{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 230px}#send>*{flex:1 1 auto;text-align:center}#sms{background:var(--gold);color:var(--ink);font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px}#invite{background:#0d4431}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
+#shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
 #net{position:sticky;top:8px;z-index:2;margin:0 0 12px;background:var(--cream);color:var(--ink);border-radius:10px;padding:10px 14px}#net button{background:var(--cloth);color:#fff;margin-left:8px}
-details{margin-top:42px;background:var(--deep);border-radius:12px;padding:12px 16px}
-summary{cursor:pointer;font-weight:800;min-height:28px}
-li{margin:6px 0}ul{padding-left:20px}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#nav button{background:var(--deep)}
+#emoji{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}#emoji button{padding:0;font-size:22px;background:#0d4431}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--cloth);color:var(--cream);overflow-y:auto}
+dialog>div{max-width:640px;margin:auto;padding:18px 16px 48px}
+dialog header{position:sticky;top:0;background:var(--cloth);padding:10px 0;z-index:1}
+dialog h2{font:700 29px/1.1 "Libre Baskerville",Georgia,serif;color:var(--gold);margin:0}
+dialog h3{font-size:20px;line-height:1.3;margin:28px 0 6px}dialog p{margin:6px 0}
+dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
+.ex{background:var(--felt);border-radius:12px;padding:14px;margin:12px 0;display:grid;gap:9px}
+.ex div{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.ex b{display:grid;place-items:center;min-width:36px;height:50px;border-radius:5px;background:linear-gradient(#f4d49c,#e3b672);color:var(--ink);font:700 19px "Libre Baskerville",Georgia,serif;box-shadow:inset 0 -4px 0 #b98343}
+.rank{display:grid;gap:7px;margin:10px 0 0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--deep);border-radius:10px;padding:10px 14px;line-height:1.3;overflow-wrap:anywhere}
+.rank li:first-child{background:var(--cream);color:var(--ink)}.rank strong{font-size:22px}.rank span{font-size:14px;display:block}
 </style>
 <header><h1>Shut the box</h1><button id="menu" hidden>New game</button></header>
+<div id="nav"><button id="help">How to play</button><button id="scores">Leaderboard</button></div>
 <p id="net" role="status" hidden></p><div id="seats"></div>
 <div id="box"><div id="tiles"></div><div id="felt">
 <div id="setup">
 <fieldset><legend>How are you playing?</legend><div class="opts" id="place"></div></fieldset>
 <fieldset id="mv"><legend>Who else is here?</legend><div class="opts" id="mode"></div></fieldset>
-<fieldset><legend id="nl">Names</legend><div id="names"></div></fieldset>
-<fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Leave blank to start a new table"></fieldset>
+<fieldset><legend id="nl">Names</legend><div id="names"></div><div id="emoji" role="group" aria-label="Add an emoji to your name"></div></fieldset>
+<fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Leave blank to start a new table"><small id="chint" hidden>This is your last table. Clear it to start a new one.</small></fieldset>
 <fieldset id="lv"><legend>Computer skill</legend><div class="opts" id="level"></div></fieldset>
 <fieldset id="sv"><legend>Tiles</legend><div class="opts" id="size"></div></fieldset>
 <button class="main" id="start">Start game</button>
 </div>
-<div id="lobby" hidden><p id="ltext" aria-live="polite"></p><div id="inv"><span>Table code <b id="shown"></b></span><button class="main" id="invite">Send invite link</button></div><div id="who"></div><fieldset><legend>Tiles</legend><div class="opts" id="lsize"></div></fieldset><div id="lacts"></div></div>
+<div id="lobby" hidden><p id="ltext" aria-live="polite"></p><div id="inv"><span>Table code <b id="shown"></b></span><div id="send"><a id="sms">Text an invite</a><button id="invite">Share link</button></div></div><div id="who"></div><fieldset><legend>Tiles</legend><div class="opts" id="lsize"></div></fieldset><div id="lacts"></div></div>
 <div id="play" hidden><div id="dice"></div><p id="msg" aria-live="polite"></p><div id="acts"></div></div>
 </div></div>
-<details><summary>How to play</summary><ul>
-<li>From different houses: one person starts a table and sends the invite link. Everyone opens it on their own phone and joins. Each player rolls on their own phone and the others watch it happen.</li>
-<li>Roll the dice, then pick open tiles that add up to the roll. An 8 could be 8, 1 + 7, 3 + 5 or 1 + 2 + 5.</li>
-<li>Keep rolling until no open tiles can make your roll. Your score is the total of the tiles still open.</li>
-<li>Once 7 and everything above it are shut, you may roll one die instead of two.</li>
-<li>Everyone gets one turn per round. Lowest score wins. Shutting every tile scores 0.</li>
-<li>Family rules vary, so agree on these before you start.</li></ul></details>
 </main>
+<div id="toast" role="status"></div>
+<dialog id="helpbox" aria-labelledby="ht"><div><header><h2 id="ht">How to play</h2><button data-close>Close</button></header>
+<p>Shut as many number tiles as you can. Whatever you leave open is your score, and the lowest score wins.</p>
+<h3>1. Roll</h3><p>On your turn, tap the dice or the Roll button. The dice tumble across the felt and stop on your number.</p>
+<h3>2. Pick tiles that add up to your roll</h3><p>Tap tiles to lift them. As soon as they add up to your roll, they close by themselves. Changed your mind? Quickly tap a tile again to put it back. If you rolled 8, any of these work:</p>
+<div class="ex"><div><b>8</b></div><div><b>1</b>+<b>7</b></div><div><b>3</b>+<b>5</b></div><div><b>1</b>+<b>2</b>+<b>5</b></div></div>
+<p>Not sure? Tap Hint and good tiles light up.</p>
+<h3>3. Keep rolling until you're stuck</h3><p>Your turn ends when no open tiles can make your roll. Add up the tiles still open to get your score. With only these open, you'd score 13:</p>
+<div class="ex"><div><b>4</b>+<b>9</b>= 13</div></div>
+<h3>One die or two?</h3><p>Once 7 and every tile above it are shut, you can choose to roll just one die.</p>
+<h3>Winning</h3><p>Everyone takes one turn each round, and the lowest score wins. Shut every tile and you score 0, the best there is. Ties count as a win for each of you.</p>
+<h3>Playing from different houses</h3><p>One person starts a table and sends the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. If someone wanders off, text them a nudge or skip their turn.</p>
+<h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Add to Home screen.</p>
+<h3>Leaderboard</h3><p>Each table keeps its own leaderboard. Use the same table code next time to keep adding to it. Games against the computer or on one shared phone are kept on that phone.</p></div></dialog>
+<dialog id="scorebox" aria-labelledby="st"><div><header><h2 id="st">Leaderboard</h2><button data-close>Close</button></header><div id="ranks"></div></div></dialog>
 <script src="config.js"></script>
 <script>
 {
@@ -109,6 +145,9 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('stb-setup')||'{}'))}catch(e
 let timer=0,busy=false;
 let myId='';try{myId=localStorage.getItem('stb-id')||''}catch(e){}
 if(!/^[a-z0-9]{6,20}$/.test(myId)){myId='p'+Math.random().toString(36).slice(2,12).padEnd(8,'0');try{localStorage.setItem('stb-id',myId)}catch(e){}}
+// at most 14 visible characters, never cutting an emoji in half
+const parts=s=>window.Intl?.Segmenter?[...new Intl.Segmenter().segment(s)].map(x=>x.segment):[...s];
+const clip=s=>{let o='',n=0;for(const c of parts(String(s))){if(++n>14||o.length+c.length>40)break;o+=c}return o};
 const T=window.TABLE||{},online=!!(T.url&&T.key);
 const mine=()=>S.online?me().id===myId:!me().cpu;
 const sum=()=>S.roll.reduce((x,y)=>x+y,0);
@@ -118,18 +157,23 @@ const later=(f,ms)=>{clearTimeout(timer);timer=setTimeout(f,ms)};
 function save(){try{localStorage.setItem('stb-setup',JSON.stringify({place:S.place,mode:S.mode,level:S.level,n:S.n,names:S.names}))}catch(e){}}
 // ---------- drawing ----------
 const pips=[,[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
-const drawDice=a=>$('dice').innerHTML=a.map(v=>`<div class="die" role="img" aria-label="${v}">${[...Array(9).keys()].map(i=>`<i class="${pips[v].includes(i)?'p':''}"></i>`).join('')}</div>`).join('');
+const side=v=>[...Array(9).keys()].map(i=>`<i class="${pips[v].includes(i)?'p':''}"></i>`).join('');
+const where={1:'',6:'rotateY(180deg)',3:'rotateY(90deg)',4:'rotateY(-90deg)',5:'rotateX(90deg)',2:'rotateX(-90deg)'},turnTo={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],5:[-90,0],2:[90,0]};
+const pose=(v,x=0,y=0)=>`rotateX(-16deg) rotateY(-14deg) rotateX(${turnTo[v][0]+x}deg) rotateY(${turnTo[v][1]+y}deg)`;
+const drawDice=a=>$('dice').innerHTML=a.map(v=>`<div class="die" role="img" aria-label="${v}"><div class="cube" style="transform:${pose(v)}">${[1,2,3,4,5,6].map(f=>`<div style="transform:${where[f]} translateZ(33px)">${side(f)}</div>`).join('')}</div></div>`).join('');
 function opts(id,key,arr){$(id).innerHTML=arr.map(([v,t])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${S[key]==v}">${t}</button>`).join('')}
 function drawNames(){const c=S.place==='here'?S.mode+1:1;$('nl').textContent=c>1?"Players' names, in turn order":"What's your name?";
-  $('names').innerHTML=S.names.slice(0,c).map((x,i)=>`<input id="name${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" placeholder="${c>1?`Player ${i+1} name`:'Type your name'}" value="${esc(x)}">`).join('')}
+  $('names').innerHTML=S.names.slice(0,c).map((x,i)=>`<input id="name${i}" autocomplete="off" aria-label="Player ${i+1} name" placeholder="${c>1?`Player ${i+1} name`:'Type your name'}" value="${esc(x)}">`).join('')}
 function drawSetup(){opts('place','place',[...(online?[['apart','Different houses']]:[]),['here','Sharing this device'],['cpu','Against the computer']]);
   opts('mode','mode',[[1,'1 other'],[2,'2 others'],[3,'3 others'],[4,'4 others']]);
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
-  $('lv').hidden=S.place!=='cpu';$('mv').hidden=S.place!=='here';$('sv').hidden=S.place==='apart';$('cv').hidden=S.place!=='apart';
+  $('lv').hidden=S.place!=='cpu';$('mv').hidden=S.place!=='here';$('sv').hidden=S.place==='apart';$('cv').hidden=S.place!=='apart';$('chint').hidden=!lastCode||$('code').value!==lastCode;
   $('start').textContent=S.place!=='apart'?'Start game':$('code').value.trim()?'Join the table':'Start a table';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
-    t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}">${i+1}</button>`).join('')}
+    t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}" style="--i:${i}">${i+1}</button>`).join('')}
+  t.classList.toggle('stuck',S.phase==='play'&&S.step==='done'&&!busy&&S.open>0);
+  if(S.open===(1<<S.n)-1&&t.querySelector('.shut')){t.classList.add('deal');setTimeout(()=>t.classList.remove('deal'),1000)}
   const can=S.phase==='play'&&S.step==='pick'&&mine()&&!busy;
   [...t.children].forEach((b,i)=>{const o=S.open>>i&1,s=S.sel>>i&1;
     b.className=!o?'shut':s?'sel':S.hint>>i&1?'hint':'';b.disabled=!o||!can;b.setAttribute('aria-pressed',!!s);
@@ -138,21 +182,22 @@ function draw(){
   const lob=S.phase==='lobby',set=S.phase==='setup'||lob;$('setup').hidden=S.phase!=='setup';$('lobby').hidden=!lob;$('play').hidden=set;$('menu').hidden=S.phase==='setup';$('menu').textContent=S.online?(lob?'Back':'Table'):'New game';drawTiles();
   $('seats').innerHTML=set?'':S.players.map((p,i)=>`<div class="${S.phase==='play'&&i===S.cur?'now':''}">${esc(p.name)}<b>${S.phase==='play'&&i===S.cur?total(S.open):p.score??'–'}</b><small>${p.wins} ${p.wins===1?'win':'wins'}</small></div>`).join('');
   if(lob)return drawLobby();if(set)return drawSetup();
-  if(!busy)S.roll?drawDice(S.roll):$('dice').innerHTML='';
+  const ready=S.phase==='play'&&S.step==='roll'&&mine()&&!busy;
+  if(!busy){$('dice').className=ready?'ready':'';S.phase==='over'?$('dice').innerHTML='':drawDice(S.roll||[5,3])}
   let m='',a=[];const n=esc(S.phase==='play'?me().name:''),cpu=S.phase==='play'&&!mine();
   if(S.phase==='over'){
     const lo=Math.min(...S.players.map(p=>p.score)),w=S.players.filter(p=>p.score===lo).map(p=>esc(p.name));
     m=(w.length>1?`${w.join(' and ')} tie`:`${w[0]} wins`)+(lo?` with ${lo}.`:' by shutting the box!');a=[['again','Play again',1]]}
   else if(busy)m=`${n} is rolling…`;
-  else if(S.step==='roll'){m=cpu?`${S.last?`${n} shut ${list(S.last)}. `:''}Waiting for ${n} to roll.`:S.open===(1<<S.n)-1?`${n}, it's your turn.`:`${n}, roll again.`;
+  else if(S.step==='roll'){m=cpu?`${S.last?`${n} shut ${list(S.last)}. `:''}Waiting for ${n} to roll.`:S.open===(1<<S.n)-1?`${n}, it's your turn. Tap the dice to roll.`:oneOk(S.open)?`${n}, roll again. One die or two?`:`${n}, tap the dice to roll again.`;
     if(!cpu)a=oneOk(S.open)?[['r2','Roll 2 dice',1],['r1','Roll 1 die',1]]:[['r2','Roll the dice',1]]}
   else if(S.step==='pick'){const r=S.roll.reduce((x,y)=>x+y),t=total(S.sel);
-    m=cpu?`${n} rolled ${r}${S.sel?` and shuts ${list(S.sel)}`:S.online?' and is choosing tiles':''}.`:S.sel?`${t===r&&!list(S.sel).includes('+')?`${r} works.`:list(S.sel)}${t===r?!list(S.sel).includes('+')?'':` = ${r}. That works.`:t<r?` = ${t}. You need ${r-t} more.`:` = ${t}. That's ${t-r} too many.`}`:`You rolled ${r}. Pick tiles that add up to ${r}.`;
-    if(!cpu)a=[['shut','Shut tiles',1,t!==r],['hint','Hint',0]]}
+    m=cpu?`${n} rolled ${r}${S.sel?` and shuts ${list(S.sel)}`:S.online?' and is choosing tiles':''}.`:S.sel?`${t===r&&!list(S.sel).includes('+')?`${r}. Closing…`:list(S.sel)}${t===r?!list(S.sel).includes('+')?'':` = ${r}. Closing…`:t<r?` = ${t}. You need ${r-t} more.`:` = ${t}. That's ${t-r} too many.`}`:`You rolled ${r}. Pick tiles that add up to ${r}.`;
+    if(!cpu)a=[['shut','Shut tiles now',1,t!==r],['hint','Hint',0]]}
   else{const s=total(S.open),r=S.roll.reduce((x,y)=>x+y),k=S.players.filter(p=>p.score==null).length;
     m=s?`${n} rolled ${r}. Nothing adds up to ${r}, so ${n} scores ${s}.`:`${n} shut the box! Score: 0.`;
     if(mine()||!S.online)a=[['next',k>1?`Next: ${esc(S.players[(S.cur+1)%S.players.length].name)}`:'See who won',1]]}
-  if(S.online&&S.phase==='play'&&!mine())a=[['skip',`Skip ${n}'s turn`,0]];
+  if(S.online&&S.phase==='play'&&!mine())a=[['nudge',`Text ${n} a nudge`,0],['skip',`Skip ${n}'s turn`,0]];
   const had=$('acts').contains(document.activeElement);
   $('msg').innerHTML=m;$('acts').innerHTML=a.map(([id,t,main,off])=>`<button data-a="${id}" class="${main?'main':''}" ${off?'disabled':''}>${t}</button>`).join('');
   if(had)$('acts').querySelector('button:not(:disabled)')?.focus();
@@ -163,20 +208,39 @@ function newRound(){Object.assign(S,{phase:'play',cur:S.first});S.players.forEac
 function newTurn(){Object.assign(S,{open:(1<<S.n)-1,roll:null,sel:0,hint:0,last:0,step:'roll'});push();go()}
 function go(){draw();if(S.phase==='play'&&!S.online&&me().cpu&&!busy)later(cpuStep,S.step==='pick'&&S.sel?1500:1000)}
 const face=()=>1+Math.floor(Math.random()*6),dice=d=>Array.from({length:d},face);
-function tumble(d,done){busy=true;$('dice').className='rolling';drawDice(dice(d));draw();let k=0;
-  const spin=()=>{if(++k<6){drawDice(dice(d));return later(spin,100)}
-    busy=false;$('dice').className='';done()};
-  later(spin,100)}
-function roll(d){if(busy)return;S.sel=S.hint=0;tumble(d,()=>{S.roll=dice(d);S.step=moves(S.open,sum()).length?'pick':'done';push();go()})}
-function shut(){if(total(S.sel)!==sum())return;S.open^=S.sel;S.last=S.sel;S.sel=S.hint=0;S.step=S.open?'roll':'done';push();go()}
+// throw the dice in from the side, bouncing and spinning, so that they stop on the given numbers
+function throwDice(vals,done){busy=true;$('dice').className='';drawDice(vals);draw();
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ms=calm?450:1300,w=$('felt').clientWidth;
+  [...$('dice').children].forEach((d,i)=>{const c=d.firstChild,v=vals[i],s=i?1:-1;if(!d.animate)return;
+    if(calm){d.animate([{opacity:0},{opacity:1}],{duration:ms});return}
+    d.animate([{transform:`translate(${-w*.75}px,${60+s*25}px)`,easing:'cubic-bezier(.2,.6,.4,1)'},{transform:`translate(${-w*.32}px,-70px)`,offset:.28,easing:'cubic-bezier(.6,0,.8,.5)'},{transform:`translate(${w*.06}px,${18+s*12}px)`,offset:.52,easing:'cubic-bezier(.2,.6,.4,1)'},{transform:`translate(${w*.09}px,-26px)`,offset:.68,easing:'cubic-bezier(.6,0,.8,.5)'},{transform:`translate(${w*.04}px,6px)`,offset:.84},{transform:'none'}],{duration:ms});
+    c.animate([{transform:pose(v,-1080-i*360,-720)},{transform:pose(v)}],{duration:ms,easing:'cubic-bezier(.15,.55,.35,1)'})});
+  later(()=>{busy=false;done()},ms+60)}
+function roll(d){if(busy||S.step!=='roll')return;S.sel=S.hint=0;S.roll=Array.from({length:d},()=>1+Math.floor(Math.random()*6));
+  S.step=moves(S.open,sum()).length?'pick':'done';push();throwDice(S.roll,go)}
+function shut(){clearTimeout(auto);if(!S.roll||S.step!=='pick'||total(S.sel)!==sum())return;S.open^=S.sel;S.last=S.sel;S.sel=S.hint=0;S.step=S.open?'roll':'done';push();go()}
 function next(){me().score=total(S.open);
   if(S.players.some(p=>p.score==null)){S.cur=(S.cur+1)%S.players.length;return newTurn()}
-  const lo=Math.min(...S.players.map(p=>p.score));S.players.forEach(p=>{if(p.score===lo)p.wins++});S.phase='over';S.roll=null;push();draw()}
+  const lo=Math.min(...S.players.map(p=>p.score));S.players.forEach(p=>{if(p.score===lo)p.wins++});S.phase='over';S.roll=null;if(!S.online)keep(lo);push();draw()}
 function cpuStep(){const hard=S.level==='tough';
   if(S.step==='roll')return roll(hard?bestDice(S.open):2);
   if(S.step==='pick'){if(S.sel)return shut();
     const r=S.roll.reduce((x,y)=>x+y),o=moves(S.open,r);S.sel=hard?bestMove(S.open,r):o[Math.floor(Math.random()*o.length)];return go()}
 }
+// ---------- leaderboard ----------
+let board={},lastCode='';try{lastCode=localStorage.getItem('stb-table')||''}catch(e){}
+const local=()=>{try{return JSON.parse(localStorage.getItem('stb-board')||'{}')||{}}catch(e){return{}}};
+function keep(lo){const b=local();for(const p of S.players){const k='n:'+p.name.toLowerCase(),e=b[k]||{games:0,wins:0,shut:0,best:99};
+    b[k]={name:p.name,games:e.games+1,wins:e.wins+(p.score===lo),shut:e.shut+(p.score===0),best:Math.min(e.best,p.score)}}
+  try{localStorage.setItem('stb-board',JSON.stringify(b))}catch(e){}}
+function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Object.values(b||{}).filter(x=>x&&typeof x==='object').map(x=>({name:clip(x.name),games:int(x.games),wins:int(x.wins),shut:int(x.shut),best:int(x.best)})).sort((x,y)=>y.wins-x.wins||x.best-y.best||x.games-y.games).slice(0,20);
+  return l.length?`<ol class="rank">${l.map((x,i)=>`<li><strong>${i+1}</strong><div>${esc(x.name)}<span>Best score ${x.best}, ${x.games} ${x.games===1?'game':'games'}${x.shut?`, shut the box ${x.shut===1?'once':x.shut+' times'}`:''}</span></div><strong>${x.wins}<span>${x.wins===1?'win':'wins'}</span></strong></li>`).join('')}</ol>`:`<p>${empty}</p>`}
+async function showBoard(){const code=S.online&&live?S.code:online?lastCode:'';
+  const show=(b,msg)=>$('ranks').innerHTML=(code?`<h3>Table ${esc(code)}</h3>${b?ranks(b,'No finished games at this table yet.'):`<p>${msg}</p>`}`:'')+`<h3>On this phone</h3>${ranks(local(),'No finished games yet. Games against the computer or on one shared phone show up here.')}`;
+  show(S.online&&live?board:null,'Loading…');if(!$('scorebox').open)$('scorebox').showModal();
+  if(code&&!(S.online&&live)){const t=openTable(code);let b=null;t.sub(s=>b=s.board||{});try{const ok=await t.find();show(b,ok?'':"This table isn't there any more.")}catch(e){show(null,"Couldn't load this table's scores. Check your connection.")}t.close()}}
+$('help').onclick=()=>$('helpbox').showModal();$('scores').onclick=showBoard;
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()}));
 // ---------- different houses: one shared table ----------
 // the server's copy of the table, read about once a second while the page is showing
 function openTable(code){
@@ -206,61 +270,73 @@ function clean(d){if(!d||!Array.isArray(d.players)||!d.players.length||!['play',
   const int=(v,a,b)=>Math.min(b,Math.max(a,Math.floor(Number(v))||0)),n=d.n===9?9:12,ps=d.players.slice(0,5);
   const g={gid:String(d.gid),stamp:String(d.stamp),phase:d.phase,n,cur:int(d.cur,0,ps.length-1),first:int(d.first,0,ps.length-1),open:int(d.open,0,(1<<n)-1),last:int(d.last,0,4095),
     roll:Array.isArray(d.roll)&&d.roll.length?d.roll.slice(0,2).map(v=>int(v,1,6)):null,step:['roll','pick','done'].includes(d.step)?d.step:'roll',
-    players:ps.map(p=>({id:String(p?.id),name:String(p?.name).slice(0,14),score:p?.score==null?null:int(p.score,0,78),wins:int(p?.wins,0,9999)}))};
+    players:ps.map(p=>({id:String(p?.id),name:clip(p?.name),score:p?.score==null?null:int(p.score,0,78),wins:int(p?.wins,0,9999)}))};
   if(g.step!=='roll'&&!g.roll&&g.phase==='play')g.step='roll';return g}
 function take(){if(!S.online||sending)return;const g=clean(raw);
   if(S.phase==='lobby'){if(g&&g.phase==='play'&&g.gid!==leftGame&&g.players.some(p=>p.id===myId))return enter(g);return draw()}
   if(!g||g.stamp===S.stamp)return;enter(g)}
 function enter(g){const fresh=g.roll&&g.step!=='roll'&&!(S.phase==='play'&&S.gid===g.gid&&String(S.roll)===String(g.roll)&&S.open===g.open);
-  clearTimeout(timer);busy=false;$('dice').className='';Object.assign(S,g,{sel:0,hint:0});fresh?tumble(g.roll.length,draw):draw()}
+  clearTimeout(timer);busy=false;const was=S.phase==='play'&&mine();Object.assign(S,g,{sel:0,hint:0});if(S.phase==='play'&&!was&&mine())tell("It's your turn!");fresh?throwDice(g.roll,draw):draw()}
 function drawLobby(){const g=clean(raw),on=g&&g.phase==='play';opts('lsize','n',[[9,'1 to 9'],[12,'1 to 12']]);
-  $('inv').hidden=!live;$('shown').textContent=S.code||'';
+  $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);$('shown').textContent=S.code||'';
   $('ltext').textContent=!live?'Connecting to the table…':seats.length<2?'Waiting for someone else to join. Send them the invite link.':on?'A game is already going.':'Everyone here? Any player can start.';
   $('who').innerHTML=seats.map(s=>`<div><span>${esc(s.name)}${s.id===myId?' (you)':''}</span><button data-out="${esc(s.id)}">${s.id===myId?'Leave':'Remove'}</button></div>`).join('');
   $('lacts').innerHTML=(on?`<button class="main" data-l="watch">${g.players.some(p=>p.id===myId)?'Return to the game':'Watch the game'}</button>`:'')
     +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>4?'disabled':''}>${seats.length>4?'Table is full':'Sit down'}</button>`:'')
     +`<button class="${on?'':'main'}" data-l="deal" ${live&&seated()&&seats.length>1?'':'disabled'}>${on?'Start a new game instead':'Start game'}</button>`}
-function sit(){if(!live||seated()||seats.length>4)return;seat(myId).set({name:S.names[0].trim().slice(0,14)||'Player',at:Date.now()}).then(()=>note(''),e=>failed(e,sit))}
+function sit(){if(!live||seated()||seats.length>4)return;seat(myId).set({name:clip(S.names[0].trim())||'Player',at:Date.now()}).then(()=>note(''),e=>failed(e,sit))}
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ABC[x%32]).join('');
+const text=t=>'sms:?&body='+encodeURIComponent(t);
 const link=()=>location.origin+location.pathname+'#'+S.code;
 async function connect(code){
   db?.close();const t=db=openTable(code||newCode());live=false;raw=null;seats=[];S.code=t.code;draw();
   try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;home();note(`There's no table with the code ${code}. Check it, or leave it blank to start a new one.`);return}}
   catch(e){if(db===t){home();note("Couldn't reach the table. Check your connection and try again.")}return}
   if(db!==t)return;
-  live=true;history.replaceState(null,'','#'+t.code);
-  t.sub(s=>{raw=s.game;seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:String(x?.name??'Player').slice(0,14),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);take()});
+  live=true;history.replaceState(null,'','#'+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
+  let first=true;t.sub(s=>{const had=seats.map(x=>x.id);raw=s.game;board=s.board||{};if(S.online&&live&&$('scorebox').open)showBoard();seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:clip(x?.name??'Player'),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);
+    if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take()});
   sit();draw();t.start()}
+let ear=null,bye=0;
+addEventListener('pointerdown',()=>{try{ear??=new (window.AudioContext||window.webkitAudioContext)();if(ear.state==='suspended')ear.resume()}catch(e){}});
+function chime(){try{[659,880].forEach((f,i)=>{const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.5)})}catch(e){}navigator.vibrate?.(120)}
+function tell(t){$('toast').textContent=t;$('toast').classList.add('on');chime();clearTimeout(bye);bye=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function home(){db?.close();db=null;live=false;S.online=false;S.phase='setup';S.open=(1<<S.n)-1;draw()}
 function deal(){const g=clean(raw),old=id=>g?.players.find(p=>p.id===id)?.wins||0;
   S.players=seats.slice(0,5).map(s=>({id:s.id,name:s.name,score:null,wins:old(s.id)}));S.gid=rid();S.first=0;newRound()}
-function toLobby(){leftGame=S.gid||'';clearTimeout(timer);busy=false;$('dice').className='';Object.assign(S,{phase:'lobby',open:(1<<S.n)-1,sel:0,hint:0,roll:null,stamp:''});draw()}
-$('invite').onclick=async()=>{const b=$('invite'),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Send invite link',2500)};
+function toLobby(){leftGame=S.gid||'';clearTimeout(timer);busy=false;Object.assign(S,{phase:'lobby',open:(1<<S.n)-1,sel:0,hint:0,roll:null,stamp:''});draw()}
+$('invite').onclick=async()=>{const b=$('invite'),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Share link',2500)};
   if(navigator.share)try{return await navigator.share({title:'Shut the box',text:'Come play Shut the box with me',url:link()})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link());say('Link copied')}catch(e){note('Send this link: '+link())}};
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='invite')return;const l=b.dataset.l;
   if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
   else if(b.dataset.k){S.n=+b.dataset.v;S.open=(1<<S.n)-1;save();draw()}
   else if(l==='sit')sit();else if(l==='deal')deal();else if(l==='watch'){const g=clean(raw);leftGame='';if(g)enter(g)}});
-const act={skip(){next()},r1:()=>roll(1),r2:()=>roll(2),shut,next,hint(){S.sel=0;S.hint=bestMove(S.open,S.roll.reduce((x,y)=>x+y));draw()},
+const act={skip(){next()},nudge(){location.href=text(`${me().name}, it's your turn in Shut the box! ${link()}`)},r1:()=>roll(1),r2:()=>roll(2),shut,next,hint(){S.sel=0;S.hint=bestMove(S.open,S.roll.reduce((x,y)=>x+y));draw()},
   again(){S.first=(S.first+1)%S.players.length;newRound()}};
+let auto=0;
+$('dice').onclick=()=>{if(S.phase==='play'&&S.step==='roll'&&mine()&&!busy)roll(2)};
 $('acts').onclick=e=>{const b=e.target.closest('button');if(b)act[b.dataset.a]()};
-$('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.sel^=1<<b.dataset.i;S.hint=0;draw()}};
+$('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.sel^=1<<b.dataset.i;S.hint=0;draw();clearTimeout(auto);
+  if(total(S.sel)===sum())auto=setTimeout(()=>{if(S.phase==='play'&&S.step==='pick'&&mine())shut()},900)}};
 $('setup').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
   S[k]=k==='level'||k==='place'?v:+v;S.open=(1<<S.n)-1;save();draw();document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus()});
-$('names').oninput=e=>{if(!S.online)note('');S.names[+e.target.id.slice(4)]=e.target.value;save()};
-$('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join the table':'Start a table'};
+$('names').oninput=e=>{if(!S.online)note('');if(!e.isComposing){const v=clip(e.target.value);if(v!==e.target.value)e.target.value=v}S.names[+e.target.id.slice(4)]=e.target.value;save()};
+let field='name0';$('names').addEventListener('focusin',e=>{if(e.target.id)field=e.target.id});
+$('emoji').innerHTML=[['😀','smile'],['🦊','fox'],['🐱','cat'],['🐶','dog'],['🦄','unicorn'],['👑','crown'],['🚀','rocket'],['⭐','star']].map(([x,n])=>`<button data-e="${x}" aria-label="Add ${n}">${x}</button>`).join('');
+$('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)||$('name0');if(!x)return;i.value=clip(i.value+x);S.names[+i.id.slice(4)]=i.value;note('');save()};
+$('code').oninput=e=>{$('chint').hidden=true;e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join the table':'Start a table'};
 $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
   if(blank){note($('names').children.length>1?'Add a name for every player first.':'Add your name first.');blank.focus();return}
   if(S.place==='apart'){const c=$('code').value;if(c&&c.length!==6)return note('Table codes have 6 letters or numbers.');
     Object.assign(S,{online:true,phase:'lobby'});leftGame='';connect(c);return}
   S.online=false;const c=S.place==='here'?S.mode+1:1;
-  S.players=S.names.slice(0,c).map((x,i)=>({name:x.trim()||`Player ${i+1}`,cpu:false,score:null,wins:0}));
+  S.players=S.names.slice(0,c).map((x,i)=>({name:clip(x.trim())||`Player ${i+1}`,cpu:false,score:null,wins:0}));
   if(S.place==='cpu')S.players.push({name:'Computer',cpu:true,score:null,wins:0});S.first=0;newRound()};
-$('menu').onclick=()=>{if(S.online&&S.phase!=='lobby')return toLobby();if(S.online){$('code').value=S.code||'';return home()}clearTimeout(timer);busy=false;$('dice').className='';Object.assign(S,{phase:'setup',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw()};
+$('menu').onclick=()=>{if(S.online&&S.phase!=='lobby')return toLobby();if(S.online){$('code').value=S.code||'';return home()}clearTimeout(timer);busy=false;Object.assign(S,{phase:'setup',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw()};
 const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();if(online&&/^[A-Z0-9]{6}$/.test(c)&&c!==S.code){if(S.online)home();S.place='apart';S.phase='setup';$('code').value=c;draw()}};
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;draw();fromLink();addEventListener('hashchange',fromLink);
+S.open=(1<<S.n)-1;if(online&&lastCode)$('code').value=lastCode;draw();fromLink();addEventListener('hashchange',fromLink);
 }
 </script></body></html>
