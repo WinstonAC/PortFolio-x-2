@@ -142,7 +142,7 @@ let prefs={sound:1,buzz:1,calm:0};try{Object.assign(prefs,JSON.parse(localStorag
 const calmNow=()=>!!prefs.calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const buzz=p=>{if(prefs.buzz&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(p)};
 function drawPrefs(){document.documentElement.classList.toggle('calm',!!prefs.calm);
-  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('');drawAlerts()}
+  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('')+(online?`<button data-p="intro">Watch the intro</button>${hostCode?`<p id="hostshow">Your host code: <b>${esc(hostCode.toUpperCase())}</b></p>`:''}`:'');drawAlerts()}
 let hiss=null;
 // a knock on wood: a short burst of filtered noise over a low thump
 function knock(at,pitch,vol){if(!prefs.sound||ear?.state!=='running')return;try{
@@ -260,7 +260,7 @@ async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.
   if(navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file],text:say})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);tell('Scorecard saved')}
 $('gear').onclick=()=>{drawPrefs();$('setbox').showModal()};
-$('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
+$('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='intro'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return intro(true)}prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
 $('setbox').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(l==='alert')askAlerts();if(l==='alertoff')dropAlerts()});
 $('help').onclick=()=>$('helpbox').showModal();$('scores').onclick=showBoard;
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()}));
@@ -410,7 +410,7 @@ const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:stan
 function goTable(c){if(!online||!/^[A-Z0-9]{6}$/.test(c)||S.online&&S.code===c)return;form(c);if(S.names[0].trim())$('start').click()}
 function fromLink(first){const q=new URLSearchParams(location.search),t=(q.get('t')||location.hash.slice(1)).toUpperCase(),c=online&&/^[A-Z0-9]{6}$/.test(t)?t:'';if(S.online&&c===S.code)return;
   if(c&&q.get('go'))return goTable(c);
-  if(c&&!(standalone()&&tables.length))return tables.some(t=>t.code===c)&&S.names[0].trim()?goTable(c):form(c);
+  if(c&&!(standalone()&&tables.length)){if(tables.some(t=>t.code===c)&&S.names[0].trim())return goTable(c);if(first===true)return intro(true,c);return form(c)}
   // the icon may carry an old invite, so what matters is where this phone was playing
   if(first!==true||!wasIn)return;if(wasIn==='local'){if(saved){Object.assign(S,saved,{online:false});deeper();go()}}else goTable(wasIn)}
 // ---------- the landing screen: a sped-up game that multiplies ----------
@@ -442,13 +442,20 @@ function wall(){const c=$('wall'),x=c.getContext('2d'),calm=calmNow(),d=Math.min
       if(film){if(film.readyState>1){const a=film.videoWidth/film.videoHeight,b=cw/ch,sw=a>b?film.videoHeight*b:film.videoWidth,sh=a>b?film.videoHeight:film.videoWidth/b;x.drawImage(film,(film.videoWidth-sw)/2,(film.videoHeight-sh)/2,sw,sh,X,Y,cw,ch)}}else x.drawImage(sims[(((q*2+r*3)%6)+6)%6].cv,X,Y,cw,ch)}
     x.globalAlpha=1;if(!calm)wallRun=requestAnimationFrame(frame)}
   wallRun=requestAnimationFrame(frame)}
-function intro(on){$('intro').hidden=!on;document.body.style.overflow=on?'hidden':'';cancelAnimationFrame(wallRun);if(on)wall()}
+// opened by strangers, from an invite (code) and from the /?welcome link, which also works for people who already play
+let invited='';
+const known=()=>!!(S.names[0].trim()||tables.length||saved||hostCode);
+function intro(on,code=''){invited=code;$('join').hidden=!code;$('mygames').hidden=!!code||!known();$('codeform').hidden=$('solo').hidden=$('asking').hidden=!!code;
+  $('doortext').textContent=code?"You're invited to a family game of dice. Roll, shut the tiles, lowest score wins.":'The classic dice game, with your family, on your own phones.';
+  $('intro').hidden=!on;document.body.style.overflow=on?'hidden':'';cancelAnimationFrame(wallRun);if(on)wall()}
 const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have a host code?');$('askcode').href=$('askhost').href=ask;
+$('join').onclick=()=>{const c=invited;intro(false);form(c)};
+$('mygames').onclick=()=>{intro(false);if(S.phase==='home'){try{history.replaceState(history.state,'','/')}catch(e){}fromLink(true)}};
 $('solo').onclick=()=>{intro(false);S.place='cpu';S.phase='setup';deeper();draw()};
 $('codeform').onsubmit=async e=>{e.preventDefault();const v=$('anycode').value.trim().toUpperCase();if(!v)return $('anycode').focus();
   // a table code joins that table. Anything else is treated as a host code and checked when the table is started
   if(/^[A-HJ-NP-Z2-9]{6}$/.test(v)){const t=openTable(v);let ok=false;try{ok=await t.find()}catch(x){}t.close();if(ok){intro(false);form(v);return}}
   setHost(v);intro(false);form('')};
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();fromLink(true);if(online&&S.phase==='home'&&!S.names[0].trim()&&!tables.length&&!saved&&!hostCode&&!standalone())intro(true);setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
+S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();if(online&&new URLSearchParams(location.search).has('welcome'))intro(true);else{fromLink(true);if(online&&S.phase==='home'&&$('intro').hidden&&!known()&&!standalone())intro(true)}setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
 }

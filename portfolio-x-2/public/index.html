@@ -33,9 +33,10 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 14
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<section id="intro" hidden><canvas id="wall" aria-hidden="true"></canvas><div id="door"><h1>Shut the box</h1><p>The classic dice game, with your family, on your own phones.</p>
+<section id="intro" hidden><canvas id="wall" aria-hidden="true"></canvas><div id="door"><h1>Shut the box</h1><p id="doortext"></p>
+<button id="join" class="main" hidden>Join the table</button><button id="mygames" class="main" hidden>Go to my games</button>
 <form id="codeform"><input id="anycode" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your code" placeholder="Enter your code"><button class="main">Enter</button></form>
-<button id="solo">Play the computer, no code needed</button><p class="ask">No code? <a id="askcode">Ask Billy for one</a></p><p class="ask"><a href="/privacy.html">Privacy</a></p></div></section>
+<button id="solo">Play the computer, no code needed</button><p class="ask" id="asking">No code? <a id="askcode">Ask Billy for one</a></p><p class="ask"><a href="/privacy.html">Privacy</a></p></div></section>
 <main>
 <style>
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
@@ -64,7 +65,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 #prefs button{display:flex;justify-content:space-between;gap:12px;align-items:center}#prefs b{font-weight:800;color:var(--gold)}#salerts{margin-top:9px}
 .riv{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 0}.riv>*{flex:1 1 140px;text-align:center;background:#0f4a35;color:inherit;border-radius:10px;padding:10px 14px;text-decoration:none}.riv button{background:var(--gold);color:var(--ink);font-weight:800}
 #intro{position:fixed;inset:0;z-index:3;background:#061a13;overflow:hidden;display:grid;place-items:end center;padding:16px 16px max(28px,env(safe-area-inset-bottom))}#wall{position:absolute;inset:0;width:100%;height:100%}
-#door{position:relative;width:100%;max-width:440px;background:#07211af2;border:2px solid var(--edge);border-radius:18px;padding:20px;text-align:center}#door p{margin:8px 0 14px}#codeform{display:flex;gap:8px}#codeform input{flex:1;text-transform:uppercase}#codeform input::placeholder{text-transform:none}#solo{width:100%;margin-top:10px;background:#0d4431}
+#door{position:relative;width:100%;max-width:440px;background:#07211af2;border:2px solid var(--edge);border-radius:18px;padding:20px;text-align:center}#door p{margin:8px 0 14px}#codeform{display:flex;gap:8px}#codeform input{flex:1;text-transform:uppercase}#codeform input::placeholder{text-transform:none}#join,#mygames{width:100%;margin-bottom:10px}#hostshow{background:var(--deep);border-radius:10px;padding:12px 16px;margin:0}#hostshow b{font-size:20px;letter-spacing:.05em}#solo{width:100%;margin-top:10px;background:#0d4431}
 .ask{font-size:15px;margin:10px 0 0!important}.ask a{color:var(--gold)}#host{text-transform:uppercase}#host::placeholder{text-transform:none}
 .day{margin:22px 0 8px;font-size:18px}.gm{background:var(--deep);border-radius:10px;padding:10px 14px;margin-top:7px;line-height:1.4}.gm small{display:block;font-size:14px;opacity:.88}.gm div{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}.gm .won{color:var(--gold);font-weight:800}
 #ranks h3 small{font-size:14px;opacity:.85;margin-left:6px}.calm *,.calm *::before{animation:none!important;transition:none!important}
