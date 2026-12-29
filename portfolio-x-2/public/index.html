@@ -95,11 +95,11 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <fieldset><legend>How are you playing?</legend><div class="opts" id="place"></div></fieldset>
 <fieldset id="mv"><legend>How many people?</legend><div class="opts" id="mode"></div></fieldset>
 <fieldset><legend id="nl">Names</legend><div id="names"></div><div id="emoji" role="group" aria-label="Add an emoji to your name"></div></fieldset>
-<fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Leave blank to start a new table"><small id="chint" hidden>This is your last table. Clear it to start a new one.</small></fieldset>
+<fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Leave blank to start a new table"><small id="chint" hidden>This is your last table. Join it to keep the same players and leaderboard.</small></fieldset>
 <fieldset id="lv"><legend>Computer skill</legend><div class="opts" id="level"></div></fieldset>
 <fieldset id="mlv"><legend>Match length</legend><div class="opts" id="mlen"></div></fieldset>
 <fieldset id="sv"><legend>Tiles</legend><div class="opts" id="size"></div></fieldset>
-<button class="main" id="start">Start game</button>
+<button class="main" id="start">Start game</button><button class="alt" id="fresh" hidden>Start a separate new table</button>
 </div>
 <div id="lobby" hidden><p id="ltext" aria-live="polite"></p><div id="inv"><span>Table code <b id="shown"></b></span><div id="send"><a id="sms">Text an invite</a><button id="invite">Share link</button></div></div><div id="who"></div><fieldset><legend>Match length</legend><div class="opts" id="llen"></div></fieldset><fieldset><legend>Tiles</legend><div class="opts" id="lsize"></div></fieldset><div id="lacts"></div></div>
 <div id="play" hidden><div id="dice"></div><p id="msg" aria-live="polite"></p><div id="acts"></div></div>
@@ -119,6 +119,7 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <h3>Match length</h3><p>Play one game, best of 3 or best of 5. With three or more players, that means first to 2 wins or first to 3 wins. If two players get there together, keep playing until one is ahead.</p>
 <h3>Playing from different houses</h3><p>One person starts a table and sends the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. If someone wanders off, text them a nudge or skip their turn.</p>
 <h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Add to Home screen.</p>
+<h3>More than one game at a time</h3><p>Every table is its own private game with its own link, players and leaderboard. To play one group without the other, start a separate table for each and send each group its own link. Any number of tables can play at once, with up to 5 people at each.</p>
 <h3>Leaderboard</h3><p>Each table keeps its own leaderboard. Use the same table code next time to keep adding to it. Games against the computer or on one shared phone are kept on that phone.</p></div></dialog>
 <dialog id="scorebox" aria-labelledby="st"><div><header><h2 id="st">Leaderboard</h2><button data-close>Close</button></header><div id="ranks"></div></div></dialog>
 <script src="config.js"></script>
@@ -175,7 +176,7 @@ function drawSetup(){opts('place','place',[...(online?[['apart','Different house
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('lv').hidden=S.place!=='cpu';$('mlv').hidden=S.place==='apart';opts('mlen','len',lens(S.place==='here'?S.mode+1:2));
   $('mv').hidden=S.place!=='here';$('sv').hidden=S.place==='apart';$('cv').hidden=S.place!=='apart';$('chint').hidden=!lastCode||$('code').value!==lastCode;
-  $('start').textContent=S.place!=='apart'?'Start game':$('code').value.trim()?'Join the table':'Start a table';drawNames()}
+  $('start').textContent=S.place!=='apart'?'Start game':$('code').value.trim()?'Join table '+$('code').value.trim():'Start a new table';$('fresh').hidden=S.place!=='apart'||!$('code').value.trim();drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
     t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}" style="--i:${i}">${i+1}</button>`).join('')}
@@ -333,7 +334,8 @@ $('names').oninput=e=>{if(!S.online)note('');if(!e.isComposing){const v=clip(e.t
 let field='name0';$('names').addEventListener('focusin',e=>{if(e.target.id)field=e.target.id});
 $('emoji').innerHTML=[['😀','smile'],['🦊','fox'],['🐱','cat'],['🐶','dog'],['🦄','unicorn'],['👑','crown'],['🚀','rocket'],['⭐','star']].map(([x,n])=>`<button data-e="${x}" aria-label="Add ${n}">${x}</button>`).join('');
 $('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)||$('name0');if(!x)return;i.value=clip(i.value+x);S.names[+i.id.slice(4)]=i.value;note('');save()};
-$('code').oninput=e=>{$('chint').hidden=true;e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join the table':'Start a table'};
+$('code').oninput=e=>{$('chint').hidden=true;e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join table '+e.target.value:'Start a new table';$('fresh').hidden=!e.target.value};
+$('fresh').onclick=()=>{$('code').value='';draw();$('start').click()};
 $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
   if(blank){note($('names').children.length>1?'Add a name for every player first.':'Add your name first.');blank.focus();return}
