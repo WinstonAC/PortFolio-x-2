@@ -31,7 +31,7 @@ begin
            and (b ? k or (select count(*) from jsonb_object_keys(b)) < 40) then
           s := (p->>'score')::int; e := coalesce(b->k, '{"games":0,"wins":0,"shut":0,"best":99}');
           if s = lo then won := coalesce(won || ' and ', '') || left(p->>'name', 60); end if;
-          b := b || jsonb_build_object(k, jsonb_build_object('name', left(p->>'name', 60), 'games', (e->>'games')::int + 1,
+          b := b || jsonb_build_object(k, e || jsonb_build_object('name', left(p->>'name', 60), 'games', (e->>'games')::int + 1,
             'wins', (e->>'wins')::int + (s = lo)::int, 'shut', (e->>'shut')::int + (s = 0)::int, 'best', least((e->>'best')::int, s)));
         end if;
       end loop;
