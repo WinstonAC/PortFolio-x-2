@@ -32,7 +32,11 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 14px}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><main>
+</style></head><body>
+<section id="intro" hidden><canvas id="wall" aria-hidden="true"></canvas><div id="door"><h1>Shut the box</h1><p>The classic dice game, with your family, on your own phones.</p>
+<form id="codeform"><input id="anycode" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your code" placeholder="Enter your code"><button class="main">Enter</button></form>
+<button id="solo">Play the computer, no code needed</button><p class="ask">No code? <a id="askcode">Ask Billy for one</a></p><p class="ask"><a href="/privacy.html">Privacy</a></p></div></section>
+<main>
 <style>
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 #top{display:flex;gap:6px;flex:none}#top button{background:var(--deep)}#top .ic{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:22px;font-weight:800;color:var(--gold)}
@@ -59,6 +63,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 #seats .now{animation:glow 1.8s infinite}@keyframes glow{50%{box-shadow:0 0 0 3px var(--gold),0 0 18px 2px var(--gold)}}
 #prefs button{display:flex;justify-content:space-between;gap:12px;align-items:center}#prefs b{font-weight:800;color:var(--gold)}#salerts{margin-top:9px}
 .riv{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 0}.riv>*{flex:1 1 140px;text-align:center;background:#0f4a35;color:inherit;border-radius:10px;padding:10px 14px;text-decoration:none}.riv button{background:var(--gold);color:var(--ink);font-weight:800}
+#intro{position:fixed;inset:0;z-index:3;background:#061a13;overflow:hidden;display:grid;place-items:end center;padding:16px 16px max(28px,env(safe-area-inset-bottom))}#wall{position:absolute;inset:0;width:100%;height:100%}
+#door{position:relative;width:100%;max-width:440px;background:#07211af2;border:2px solid var(--edge);border-radius:18px;padding:20px;text-align:center}#door p{margin:8px 0 14px}#codeform{display:flex;gap:8px}#codeform input{flex:1;text-transform:uppercase}#codeform input::placeholder{text-transform:none}#solo{width:100%;margin-top:10px;background:#0d4431}
+.ask{font-size:15px;margin:10px 0 0!important}.ask a{color:var(--gold)}#host{text-transform:uppercase}#host::placeholder{text-transform:none}
+.day{margin:22px 0 8px;font-size:18px}.gm{background:var(--deep);border-radius:10px;padding:10px 14px;margin-top:7px;line-height:1.4}.gm small{display:block;font-size:14px;opacity:.88}.gm div{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}.gm .won{color:var(--gold);font-weight:800}
 #ranks h3 small{font-size:14px;opacity:.85;margin-left:6px}.calm *,.calm *::before{animation:none!important;transition:none!important}
 @media(max-width:600px){main{padding-inline:8px}header{padding-inline:6px}#box{padding:8px}#tiles{gap:3px;padding:5px 4px 9px}#tiles button{height:104px;font-size:clamp(15px,4.7vw,22px);letter-spacing:-.05em}}
 #felt{background:var(--felt);border-radius:0 0 6px 6px;box-shadow:inset 0 8px 18px #000a;padding:20px 16px;min-height:290px;display:grid;align-content:center;text-align:center}
@@ -81,7 +89,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 .opts button{flex:1 1 auto;background:#0d4431}
 .opts [aria-pressed=true]{background:var(--cream);color:var(--ink);font-weight:800}
 #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-#names input::placeholder,#code::placeholder{color:#b5d6c6;opacity:1}#names input,#code{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
+#names input::placeholder,#code::placeholder,#host::placeholder,#anycode::placeholder{color:#b5d6c6;opacity:1}#names input,#code,#host,#anycode{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
 #lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#send{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 230px}#send>*{flex:1 1 auto;text-align:center}#sms{background:var(--gold);color:var(--ink);font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px}#invite{background:#0d4431}
 #toast{position:fixed;inset:auto;margin:0;border:0;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;width:max-content;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
 #shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
@@ -114,6 +122,7 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <div id="setup" hidden><h2 id="sh"></h2>
 <fieldset><legend id="nl">Names</legend><div id="names"></div><button id="addemoji" class="quiet" aria-expanded="false">Add an emoji 🙂</button><div id="emoji" role="group" aria-label="Add an emoji to your name" hidden></div></fieldset>
 <fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="6 letters or numbers"></fieldset>
+<fieldset id="hv"><legend>Host code</legend><input id="host" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Host code" placeholder="Only the person starting needs one"><p class="ask">No code? <a id="askhost">Ask Billy for one</a></p></fieldset>
 <fieldset id="lv"><legend>Computer skill</legend><div class="opts" id="level"></div></fieldset>
 <fieldset id="mlv"><legend>Match length</legend><div class="opts" id="mlen"></div></fieldset>
 <details id="sv"><summary>More options</summary><fieldset><legend>Tiles</legend><div class="opts" id="size"></div></fieldset></details>
@@ -136,18 +145,19 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <h3>One die or two?</h3><p>Once 7 and every tile above it are shut, you can choose to roll just one die.</p>
 <h3>Winning</h3><p>Everyone takes one turn each round, and the lowest score wins. Shut every tile and you score 0, the best there is. Ties count as a win for each of you.</p>
 <h3>Match length</h3><p>Play one game, best of 3 or best of 5. With three or more players, that means first to 2 wins or first to 3 wins. If two players get there together, keep playing until one is ahead.</p>
-<h3>Playing from different houses</h3><p>Tap Play with family, start a table and send the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. Turn on alerts at your table to hear about it with the game closed too. If someone wanders off, tap Nudge. Their tiles light up if the game is open, and their phone gets an alert if alerts are on. You can text them too. Nobody can take or skip another person's turn, but you can end the series from the menu.</p>
+<h3>Playing from different houses</h3><p>Tap Play with family, start a table and send the invite link. Only the person starting the table needs a host code. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. Turn on alerts at your table to hear about it with the game closed too. If someone wanders off, tap Nudge. Their tiles light up if the game is open, and their phone gets an alert if alerts are on. You can text them too. Nobody can take or skip another person's turn, but you can end the series from the menu.</p>
 <h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Always open the game from that icon, because iPhone alerts only work there. If it asks whether you're already at the table, say yes. On Android, open the browser menu and tap Add to Home screen.</p>
 <h3>More than one game at a time</h3><p>Every table is its own private game with its own link, players and leaderboard. To play one group without the other, start a separate table for each and send each group its own link. Any number of tables can play at once, with 2, 3 or 4 people at each.</p>
 <h3>Taking a break or finishing</h3><p>Tap Menu, then Exit game, and your game waits for you on the front screen. If you just close the game, it reopens right where you left off. When you're done playing, choose End the series. Everyone's wins are added up, the winner is announced, and the series goes on the leaderboard. A game that isn't finished doesn't count.</p>
-<h3>Leaderboard</h3><p>Each table keeps its own leaderboard. It tracks wins, average score, streaks and how often each of you shuts the box. Tap Challenge again to call everyone back. Games against the computer are kept on your phone.</p></div></dialog>
+<h3>Leaderboard</h3><p>Each table keeps its own leaderboard. It tracks wins, average score, streaks and how often each of you shuts the box. Choose By date or By table to look back at every finished game. Everyone at a table can see that table's games. Tap Challenge again to call everyone back. Games against the computer are kept on your phone.</p>
+<p><a href="/privacy.html" style="color:var(--gold)">Privacy</a></p></div></dialog>
 <dialog id="menubox" aria-labelledby="mt"><div><header><h2 id="mt">Menu</h2><button data-close>Back to game</button></header>
 <div class="menu"><button class="main" data-close>Keep playing</button>
 <div id="minv"><p>Table <b id="mcode"></b></p><a id="msms">Text an invite</a><div id="malerts" class="al"></div></div>
 <button data-m="help">How to play</button><button data-m="scores">Leaderboard</button><button data-m="settings">Settings</button>
 <button data-m="end" id="mend">End the series<small>Adds up everyone's wins</small></button>
 <div id="ask" hidden><p id="askt"></p><button class="main" data-m="yes">End the series</button><button data-m="no">Keep playing</button></div>
-<button data-m="leave">Exit game<small>It's saved, so you can come back</small></button></div></div></dialog>
-<dialog id="scorebox" aria-labelledby="st"><div><header><h2 id="st">Leaderboard</h2><button data-close>Close</button></header><div id="ranks"></div></div></dialog>
+<button data-m="leave">Exit or switch tables<small>This game is saved, so you can come back</small></button></div></div></dialog>
+<dialog id="scorebox" aria-labelledby="st"><div><header><h2 id="st">Leaderboard</h2><button data-close>Close</button></header><div class="opts" id="views"></div><div id="ranks"></div></div></dialog>
 <script src="config.js"></script>
 <script src="game.js"></script></body></html>

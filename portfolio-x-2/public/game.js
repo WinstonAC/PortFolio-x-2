@@ -76,12 +76,14 @@ async function checkTables(){if(!online)return;
       status[code]={mine:mineNow,text:on?mineNow?"It's your turn":`Waiting for ${p.name}`:g&&g.phase==='over'?'Ready for the next game':'No game going right now'}}}catch(e){}t.close()}));
   if(S.phase==='home')drawHome()}
 const clip2=s=>String(s).slice(0,180);
+let hostCode='';try{hostCode=localStorage.getItem('stb-host')||''}catch(e){}
+const setHost=v=>{hostCode=String(v).trim().slice(0,24);try{hostCode?localStorage.setItem('stb-host',hostCode):localStorage.removeItem('stb-host')}catch(e){}};
 let typing=false; // entering a table code by hand
 function drawSetup(){const c=$('code').value.trim(),ap=S.place==='apart';
   $('sh').textContent=ap?c&&!typing?`Join table ${c}`:'Play with family':'Play the computer';
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('lv').hidden=S.place!=='cpu';$('mlv').hidden=ap;opts('mlen','len',lens(2));
-  $('sv').hidden=ap;$('cv').hidden=!ap||!typing;$('hascode').hidden=!ap||typing;$('hascode').textContent=c?'Use a different code':'I have a table code';
+  $('hv').hidden=!ap||!!c||typing||!!hostCode;$('sv').hidden=ap;$('cv').hidden=!ap||!typing;$('hascode').hidden=!ap||typing;$('hascode').textContent=c?'Use a different code':'I have a table code';
   $('start').textContent=!ap?'Start game':c||typing?'Join table':'Start a table';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
@@ -213,21 +215,36 @@ let board={},lastCode='';try{lastCode=localStorage.getItem('stb-table')||''}catc
 const local=()=>{try{return JSON.parse(localStorage.getItem('stb-board')||'{}')||{}}catch(e){return{}}};
 function keep(lo){const b=local();for(const p of S.players){const k='n:'+p.name.toLowerCase(),e=b[k]||{games:0,wins:0,shut:0,best:99};
     b[k]={...e,name:p.name,games:e.games+1,wins:e.wins+(p.score===lo),shut:e.shut+(p.score===0),best:Math.min(e.best,p.score),total:(e.total||0)+p.score,counted:(e.counted||0)+1,streak:p.score===lo?(e.streak||0)+1:0,run:Math.max(e.run||0,p.score===lo?(e.streak||0)+1:0)}}
-  try{localStorage.setItem('stb-board',JSON.stringify(b))}catch(e){}}
+  try{localStorage.setItem('stb-board',JSON.stringify(b))}catch(e){}
+  past=[{at:new Date().toISOString(),tiles:S.n,scores:S.players.map(p=>({name:p.name,score:p.score}))},...past].slice(0,200);try{localStorage.setItem('stb-past',JSON.stringify(past))}catch(e){}}
+let past=[];try{past=JSON.parse(localStorage.getItem('stb-past')||'[]')}catch(e){}if(!Array.isArray(past))past=[];
+// finished games, by day or by table. What comes from a shared table is untrusted
+function gamesList(all,view){const day=d=>{const n=new Date(),k=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),off=Math.round((k(n)-k(d))/864e5);return off===0?'Today':off===1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
+  const l=all.flatMap(t=>(Array.isArray(t.games)?t.games:[]).map(g=>({t:t.title,d:new Date(g?.at),tiles:g?.tiles===9?9:12,s:(Array.isArray(g?.scores)?g.scores:[]).slice(0,4).map(p=>({name:clip(p?.name),score:Math.min(78,Math.max(0,Math.floor(Number(p?.score))||0))})).sort((a,b)=>a.score-b.score)}))).filter(g=>g.s.length&&!isNaN(g.d)).sort((a,b)=>b.d-a.d);
+  if(!l.length)return'<p>No finished games to show yet. Games are listed here from December 29, 2026.</p>';
+  const groups=new Map();for(const g of l){const k=view==='date'?day(g.d):g.t;groups.has(k)?groups.get(k).push(g):groups.set(k,[g])}
+  return[...groups].map(([k,v])=>`<h3 class="day">${esc(k)}<small>${v.length} ${v.length===1?'game':'games'}</small></h3>${v.map(g=>`<div class="gm">${g.s.map(p=>`<div class="${p.score===g.s[0].score?'won':''}"><span>${esc(p.name)}${p.score===0?' shut the box!':p.score===g.s[0].score?' won':''}</span><span>${p.score}</span></div>`).join('')}<small>${view==='date'?esc(g.t):esc(day(g.d))}, ${g.d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}${g.tiles===9?', 9 tiles':''}</small></div>`).join('')}`).join('')}
+let view='rank';
 function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Object.values(b||{}).filter(x=>x&&typeof x==='object').map(x=>({name:clip(x.name),...Object.fromEntries(['games','wins','shut','best','series','total','counted','streak','run'].map(k=>[k,int(x[k])]))})).sort((x,y)=>y.wins-x.wins||x.best-y.best||x.games-y.games).slice(0,20);
   return l.length?`<ol class="rank">${l.map((x,i)=>{const more=[x.series&&`${x.series} series won`,x.run>1&&`best streak ${x.run}`,x.shut&&`shut the box ${x.shut===1?'once':x.shut+' times'}`].filter(Boolean).join(', ');
     return`<li><strong>${i+1}</strong><div>${esc(x.name)}${x.streak>1?` 🔥 ${x.streak} in a row`:''}<span>Won ${Math.round(100*x.wins/Math.max(1,x.games))}% of ${x.games} ${x.games===1?'game':'games'}. Best ${x.best}${x.counted?`, average ${Math.round(x.total/x.counted)}`:''}.</span>${more?`<span>${more[0].toUpperCase()+more.slice(1)}.</span>`:''}</div><strong>${x.wins}<span>${x.wins===1?'win':'wins'}</span></strong></li>`}).join('')}</ol>`:`<p>${empty}</p>`}
 // one rivalry for each table, the one being played first
 async function showBoard(){const all=online?[...tables].sort((x,y)=>(y.code===S.code&&S.online)-(x.code===S.code&&S.online)):[],got={};
-  const show=()=>$('ranks').innerHTML=all.map(t=>{const g=got[t.code],inside=S.online&&t.code===S.code&&playing();
+  const title=t=>t.who?`You and ${clip2(t.who)}`:`Table ${t.code}`;
+  $('views').innerHTML=[['rank','Standings'],['date','By date'],['table','By table']].map(([v,t])=>`<button data-view="${v}" aria-pressed="${view===v}">${t}</button>`).join('');
+  if(view!=='rank'){const v=view,list=all.map(t=>({title:title(t),games:null}));if(!$('scorebox').open)$('scorebox').showModal();
+    const show=()=>{if(view===v)$('ranks').innerHTML=(bad?"<p>Some games couldn't be loaded. Check your connection.</p>":'')+(list.some(t=>!t.games)?'<p>Loading…</p>':gamesList([...list,{title:'Against the computer',games:past}],v))};let bad=false;show();
+    await Promise.all(all.map(async(t,i)=>{const o=openTable(t.code);try{list[i].games=await o.games()||[]}catch(e){list[i].games=[];bad=true}o.close()}));return show()}
+  const show=()=>{if(view==='rank')$('ranks').innerHTML=all.map(t=>{const g=got[t.code],inside=S.online&&t.code===S.code&&playing();
     return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your table'}<small>${t.code}</small></h3>${g?g.gone?"<p>This table isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button><a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a></div>`:''}`}).join('')
-    +`<h3>Against the computer</h3>${ranks(local(),'No finished games yet.')}`;
+    +`<h3>Against the computer</h3>${ranks(local(),'No finished games yet.')}`};
   show();if(!$('scorebox').open)$('scorebox').showModal();
   await Promise.all(all.map(async({code})=>{if(S.online&&live&&code===S.code){got[code]={board};return show()}
     const t=openTable(code);let s=null;t.sub(x=>s=x);try{got[code]=await t.find()?{board:s.board||{}}:{gone:1}}catch(e){got[code]={fail:1}}t.close();show()}))}
 let calling=false;
 function challenge(c){$('scorebox').close();if(S.online&&S.code===c){toLobby();calling=true;callAll()}else{goTable(c);calling=true}}
 function callAll(){if(calling&&seated()){calling=false;db.nudge().then(()=>tell('Challenge sent'),()=>{})}}
+$('views').onclick=e=>{const v=e.target.closest('[data-view]')?.dataset.view;if(v){view=v;showBoard();$('views').querySelector('[aria-pressed=true]')?.focus()}};
 $('ranks').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c)challenge(c)};
 // a picture of the result to send to people
 async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=H;const end=S.phase==='ended',F='"Libre Baskerville",Georgia,serif';
@@ -252,7 +269,7 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if
 function openTable(code){
   const call=async(fn,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
     try{const r=await fetch(`${T.url}/rest/v1/rpc/${fn}`,{method:'POST',signal:c.signal,headers:{apikey:T.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,...body})});
-      if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+      if(!r.ok)throw Error(r.status);const s=await r.json();if(s?.refused)throw Error(s.refused);return s}finally{clearTimeout(t)}};
   let v=0,now=null,stop=false,miss=0,tick=0;const subs=[];
   const got=s=>{if(stop||!s||s.v<=v)return;v=s.v;now=s;subs.forEach(f=>f(s))};
   const poll=async()=>{clearTimeout(tick);if(stop)return;
@@ -261,7 +278,7 @@ function openTable(code){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop)poll()});
   const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s);if(fn!=='stb_open')ping(code)};
   const sub=f=>{subs.push(f);if(now)f(now)};
-  return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open'),start:poll,close(){stop=true;clearTimeout(tick)},
+  return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open',{p_host:hostCode}),games:()=>call('stb_games'),start:poll,close(){stop=true;clearTimeout(tick)},
     play:d=>write('stb_play',{p_game:d}),seat:(id,name)=>write('stb_seat',{p_id:id,p_name:name}),nudge:()=>write('stb_nudge',{p_from:myId}),sub}}
 let db=null,seats=[],raw=null,live=false,sending=0,queue=Promise.resolve();
 const game=()=>({set:d=>db.play(d)}),seat=id=>({set:d=>db.seat(id,d.name),delete:()=>db.seat(id,null)}),rid=()=>Math.random().toString(36).slice(2,10);
@@ -306,7 +323,7 @@ const link=()=>location.origin+'/?t='+S.code;
 async function connect(code){
   db?.close();const t=db=openTable(code||newCode());live=false;raw=null;seats=[];S.code=t.code;draw();
   try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;forget(code);form('');note(`There's no table with the code ${code}. Check it, or start a new table.`);return}}
-  catch(e){if(db===t){form(code||'');note("Couldn't reach the table. Check your connection and try again.")}return}
+  catch(e){if(db===t){form(code||'');if(e.message==='host'){const tried=hostCode;setHost('');draw();$('host').value=tried;note(tried?"That host code isn't right. Check it, or ask Billy for a new one.":'You need a host code to start a table.');return}note("Couldn't reach the table. Check your connection and try again.")}return}
   if(db!==t)return;
   live=true;history.replaceState({in:1},'','/?t='+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
   let first=true,heard=0;t.sub(s=>{const nd=s.nudge,at=Number(nd?.at)||0;if(at>heard){if(!first&&Array.isArray(nd.to)&&nd.to.includes(myId))poked(clip(nd.from),!!nd.turn);heard=at}
@@ -385,6 +402,7 @@ $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
   if(blank){note('Add your name first.');blank.focus();return}
   if(S.place==='apart'){const c=$('code').value;if((c||typing)&&c.length!==6)return note('Table codes have 6 letters or numbers.');
+    if(!c&&!hostCode){if(!$('host').value.trim()){note('You need a host code to start a table.');$('host').focus();return}setHost($('host').value)}
     Object.assign(S,{online:true,phase:'lobby'});connect(c);return}
   S.online=false;
   S.players=[{name:clip(S.names[0].trim()),cpu:false,score:null,wins:0,m:0},{name:'Computer',cpu:true,score:null,wins:0,m:0}];S.first=0;S.round=1;S.played=0;newRound()};
@@ -395,6 +413,42 @@ function fromLink(first){const q=new URLSearchParams(location.search),t=(q.get('
   if(c&&!(standalone()&&tables.length))return tables.some(t=>t.code===c)&&S.names[0].trim()?goTable(c):form(c);
   // the icon may carry an old invite, so what matters is where this phone was playing
   if(first!==true||!wasIn)return;if(wasIn==='local'){if(saved){Object.assign(S,saved,{online:false});deeper();go()}}else goTable(wasIn)}
+// ---------- the landing screen: a sped-up game that multiplies ----------
+// To use a real clip, add clip.mp4 to this folder and set CLIP to '/clip.mp4'. It then plays in every frame
+const CLIP='';
+let wallRun=0;
+function wall(){const c=$('wall'),x=c.getContext('2d'),calm=calmNow(),d=Math.min(2,devicePixelRatio||1),CW=300,CH=240;let W,H;
+  const size=()=>{W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d};size();
+  const film=CLIP?Object.assign(document.createElement('video'),{src:CLIP,muted:true,loop:true,playsInline:true}):null;film?.play().catch(()=>{});
+  // several small games, each playing itself quickly
+  const sims=Array.from({length:film?0:6},(_,i)=>{const cv=document.createElement('canvas');cv.width=CW*1.5;cv.height=CH*1.5;return{cv,x:cv.getContext('2d'),open:4095,fold:Array(12).fill(0),dice:[1+i%6,1+(i*2+3)%6],t:-i*330,step:0,shut:0}});
+  const rnd=()=>1+Math.floor(Math.random()*6);
+  function tick(s,dt){s.t+=dt;if(s.t<0)return;
+    if(s.step===0){s.dice=[rnd(),rnd()];s.step=1;s.t=0}
+    else if(s.step===1&&s.t>430){const n=s.dice[0]+s.dice[1];s.step=2;s.t=0;s.shut=moves(s.open,n).length?bestMove(s.open,n):0}
+    else if(s.step===2&&s.t>200){if(s.shut){s.open&=~s.shut;s.step=s.open?0:3}else s.step=3;s.t=0}
+    else if(s.step===3&&s.t>900){s.open=4095;s.step=0;s.t=-250}
+    s.fold.forEach((f,i)=>{const to=s.open>>i&1?0:1;s.fold[i]+=(to-f)*Math.min(1,dt/75)})}
+  function paint(s){const g=s.x;g.setTransform(1.5,0,0,1.5,0,0);g.fillStyle='#d9ac45';g.fillRect(0,0,CW,CH);g.fillStyle='#6b4120';g.fillRect(3,3,CW-6,CH-6);g.fillStyle='#2f1a09';g.fillRect(12,12,CW-24,82);g.fillStyle='#1a6a4b';g.fillRect(12,94,CW-24,CH-106);
+    const w=(CW-32)/12;g.textAlign='center';g.textBaseline='middle';g.font='700 15px "Libre Baskerville",Georgia,serif';
+    for(let i=0;i<12;i++){const f=s.fold[i],hh=70-50*f,y=90-hh,lift=s.step===2&&s.shut>>i&1;g.fillStyle=f>.5?'#5a3517':lift?'#f2c14e':'#eec585';g.fillRect(16+i*w+1.5,y-(lift?5:0),w-3,hh);g.fillStyle=f>.5?'#b98a52':'#1d120a';g.save();g.translate(16+i*w+w/2,y+hh/2-(lift?5:0));g.scale(1,1-f*.55);g.fillText(i+1,0,0);g.restore()}
+    const p=s.step===1&&s.t>=0?Math.min(1,s.t/360):1,e=1-(1-p)**3;for(let k=0;k<2;k++){const v=p<1?1+(Math.floor(s.t/55)+k*3)%6:s.dice[k];g.save();g.translate(-40+(k?218:150)*e,158-Math.abs(Math.sin(p*Math.PI*2))*34*(1-p));g.rotate((1-e)*9+(k?.14:-.1));g.fillStyle='#fffaf0';g.beginPath();g.roundRect?g.roundRect(-23,-23,46,46,9):g.rect(-23,-23,46,46);g.fill();g.fillStyle='#1d120a';for(const q of pips[v]){g.beginPath();g.arc((q%3-1)*12.5,(Math.floor(q/3)-1)*12.5,4,0,7);g.fill()}g.restore()}}
+  const ease=t=>t<.5?4*t**3:1-(-2*t+2)**3/2;let last=0,clock=0;
+  function frame(now){const dt=Math.min(60,now-last||16);last=now;if(c.width!==Math.round(innerWidth*d)||c.height!==Math.round(innerHeight*d))size();clock=(clock+dt)%15000;sims.forEach(s=>{tick(s,dt);paint(s)});
+    // one board in the middle, then the camera pulls back over more and more of them, and returns
+    const one=Math.min(W*.86,460),many=Math.max(W/5.2,74),k=clock<3200?0:clock<6700?ease((clock-3200)/3500):clock<11500?1:clock<14200?1-ease((clock-11500)/2700):0,cw=one*(many/one)**(calm?1:k),ch=cw*CH/CW,gap=cw*.07,cx=W/2,cy=H*(.27+.13*(calm?1:k));
+    x.setTransform(d,0,0,d,0,0);x.fillStyle='#061a13';x.fillRect(0,0,W,H);const nx=Math.ceil(W/2/(cw+gap))+1,ny=Math.ceil(Math.max(cy,H-cy)/(ch+gap))+1;
+    for(let r=-ny;r<=ny;r++)for(let q=-nx;q<=nx;q++){const far=Math.max(Math.abs(q),Math.abs(r)),show=far===0?1:Math.min(1,Math.max(0,(calm?1:k)*5-far*.45));if(show<=0)continue;const X=cx+q*(cw+gap)-cw/2,Y=cy+r*(ch+gap)-ch/2;if(X>W||Y>H||X+cw<0||Y+ch<0)continue;x.globalAlpha=show;
+      if(film){if(film.readyState>1){const a=film.videoWidth/film.videoHeight,b=cw/ch,sw=a>b?film.videoHeight*b:film.videoWidth,sh=a>b?film.videoHeight:film.videoWidth/b;x.drawImage(film,(film.videoWidth-sw)/2,(film.videoHeight-sh)/2,sw,sh,X,Y,cw,ch)}}else x.drawImage(sims[(((q*2+r*3)%6)+6)%6].cv,X,Y,cw,ch)}
+    x.globalAlpha=1;if(!calm)wallRun=requestAnimationFrame(frame)}
+  wallRun=requestAnimationFrame(frame)}
+function intro(on){$('intro').hidden=!on;document.body.style.overflow=on?'hidden':'';cancelAnimationFrame(wallRun);if(on)wall()}
+const ask='mailto:info@williamacampbell.com?subject='+encodeURIComponent('Shut the box: may I have a host code?');$('askcode').href=$('askhost').href=ask;
+$('solo').onclick=()=>{intro(false);S.place='cpu';S.phase='setup';deeper();draw()};
+$('codeform').onsubmit=async e=>{e.preventDefault();const v=$('anycode').value.trim().toUpperCase();if(!v)return $('anycode').focus();
+  // a table code joins that table. Anything else is treated as a host code and checked when the table is started
+  if(/^[A-HJ-NP-Z2-9]{6}$/.test(v)){const t=openTable(v);let ok=false;try{ok=await t.find()}catch(x){}t.close();if(ok){intro(false);form(v);return}}
+  setHost(v);intro(false);form('')};
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();fromLink(true);setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
+S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();fromLink(true);if(online&&S.phase==='home'&&!S.names[0].trim()&&!tables.length&&!saved&&!hostCode&&!standalone())intro(true);setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
 }
