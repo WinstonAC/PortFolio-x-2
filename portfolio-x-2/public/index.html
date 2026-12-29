@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Shut the box</title>
-<meta name="description" content="Shut the box, the dice game. Play the computer, share one phone, or play live with family in other houses.">
+<meta name="description" content="Shut the box, the dice game. Play the computer, or play live with family in other houses.">
 <meta property="og:title" content="Shut the box">
 <meta property="og:description" content="You're invited to play. Tap to join the table and roll the dice.">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;color-scheme:dark;background:var(--cloth) radial-gradient(circle at 50% 30%,#13462f,var(--cloth) 70%);color:var(--cream);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 main{max-width:800px;margin:auto;padding:18px 16px 40px}
-h1{color:var(--gold);font:700 clamp(32px,7vw,46px)/1.05 "Libre Baskerville",Georgia,serif;margin:0}
+h1{color:var(--gold);white-space:nowrap;font:700 clamp(23px,6.7vw,46px)/1.05 "Libre Baskerville",Georgia,serif;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 14px}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -35,7 +35,7 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 14
 </style></head><body><main>
 <style>
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-#top{display:flex;gap:8px;flex:none}#top button{background:var(--deep)}#top .ic{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:22px;font-weight:800;color:var(--gold)}
+#top{display:flex;gap:6px;flex:none}#top button{background:var(--deep)}#top .ic{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:22px;font-weight:800;color:var(--gold)}
 #seats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 #seats div{flex:1 1 90px;background:var(--deep);border-radius:10px;padding:7px 11px;line-height:1.25;overflow-wrap:anywhere}
 #seats .now{background:var(--cream);color:var(--ink)}
@@ -54,6 +54,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 #tiles .hint{box-shadow:inset 0 -5px 0 #b98343,0 0 0 4px #fff}
 #tiles .shut{background:#5a3517;color:#b98a52;box-shadow:inset 0 5px 6px #0006;transform:rotateX(66deg);transition-timing-function:cubic-bezier(.5,0,.6,1.4);cursor:default}
 #tiles button:disabled{cursor:default}
+#tiles.lit button{animation:lit .5s calc(var(--i)*55ms) 3}@keyframes lit{50%{background:var(--gold);box-shadow:0 0 18px 5px #ffe08a;transform:translateY(-12px)}}
+#tiles.party .shut{animation:flap .7s calc(var(--i)*60ms) 4}@keyframes flap{50%{transform:rotateX(0);background:var(--gold);color:var(--ink)}}
+#seats .now{animation:glow 1.8s infinite}@keyframes glow{50%{box-shadow:0 0 0 3px var(--gold),0 0 18px 2px var(--gold)}}
+#prefs button{display:flex;justify-content:space-between;gap:12px;align-items:center}#prefs b{font-weight:800;color:var(--gold)}#salerts{margin-top:9px}
+.riv{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 0}.riv>*{flex:1 1 140px;text-align:center;background:#0f4a35;color:inherit;border-radius:10px;padding:10px 14px;text-decoration:none}.riv button{background:var(--gold);color:var(--ink);font-weight:800}
+#ranks h3 small{font-size:14px;opacity:.85;margin-left:6px}.calm *,.calm *::before{animation:none!important;transition:none!important}
 @media(max-width:600px){main{padding-inline:8px}header{padding-inline:6px}#box{padding:8px}#tiles{gap:3px;padding:5px 4px 9px}#tiles button{height:104px;font-size:clamp(15px,4.7vw,22px);letter-spacing:-.05em}}
 #felt{background:var(--felt);border-radius:0 0 6px 6px;box-shadow:inset 0 8px 18px #000a;padding:20px 16px;min-height:290px;display:grid;align-content:center;text-align:center}
 #felt{overflow:hidden}
@@ -77,7 +83,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 #names input::placeholder,#code::placeholder{color:#b5d6c6;opacity:1}#names input,#code{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
 #lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#send{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 230px}#send>*{flex:1 1 auto;text-align:center}#sms{background:var(--gold);color:var(--ink);font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px}#invite{background:#0d4431}
-#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;width:max-content;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast{position:fixed;inset:auto;margin:0;border:0;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;width:max-content;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
 #shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
 #net{position:sticky;top:8px;z-index:2;margin:0 0 12px;background:var(--cream);color:var(--ink);border-radius:10px;padding:10px 14px}#net button{background:var(--cloth);color:#fff;margin-left:8px}
 #home{display:grid;gap:10px;text-align:left}#home p{margin:6px 0 0;font-weight:800}#hdice{display:flex;justify-content:center;gap:30px;perspective:800px;padding:16px 0 22px}
@@ -101,12 +107,11 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 .rank li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--deep);border-radius:10px;padding:10px 14px;line-height:1.3;overflow-wrap:anywhere}
 .rank li:first-child{background:var(--cream);color:var(--ink)}.rank strong{font-size:22px}.rank span{font-size:14px;display:block}
 </style>
-<header><h1>Shut the box</h1><div id="top"><button id="help" class="ic" aria-label="How to play">?</button><button id="scores" class="ic" aria-label="Leaderboard"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v4M8 20h8"/></svg></button><button id="back">Back</button><button id="menu">Menu</button></div></header>
+<header><h1>Shut the box</h1><div id="top"><button id="help" class="ic" aria-label="How to play">?</button><button id="scores" class="ic" aria-label="Leaderboard"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v4M8 20h8"/></svg></button><button id="gear" class="ic" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="back">Back</button><button id="menu">Menu</button></div></header>
 <p id="net" role="status" hidden></p><div id="seats"></div><p id="lead" hidden></p>
 <div id="box"><div id="tiles"></div><div id="felt">
 <div id="home"><div id="hdice" aria-hidden="true"></div><div id="cont"></div><div id="ways"></div></div>
 <div id="setup" hidden><h2 id="sh"></h2>
-<fieldset id="mv"><legend>How many people?</legend><div class="opts" id="mode"></div></fieldset>
 <fieldset><legend id="nl">Names</legend><div id="names"></div><button id="addemoji" class="quiet" aria-expanded="false">Add an emoji 🙂</button><div id="emoji" role="group" aria-label="Add an emoji to your name" hidden></div></fieldset>
 <fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="6 letters or numbers"></fieldset>
 <fieldset id="lv"><legend>Computer skill</legend><div class="opts" id="level"></div></fieldset>
@@ -118,7 +123,8 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <div id="play" hidden><canvas id="boom" aria-hidden="true" hidden></canvas><div id="dice"></div><p id="msg" aria-live="polite"></p><div id="tally"></div><div id="acts"></div></div>
 </div></div>
 </main>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
+<dialog id="setbox" aria-labelledby="gt"><div><header><h2 id="gt">Settings</h2><button data-close>Close</button></header><div id="prefs" class="menu"></div><div id="salerts" class="al"></div></div></dialog>
 <dialog id="helpbox" aria-labelledby="ht"><div><header><h2 id="ht">How to play</h2><button data-close>Close</button></header>
 <p>Shut as many number tiles as you can. Whatever you leave open is your score, and the lowest score wins.</p>
 <h3>1. Roll</h3><p>On your turn, tap the dice or the Roll button. The dice tumble across the felt and stop on your number.</p>
@@ -130,16 +136,15 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <h3>One die or two?</h3><p>Once 7 and every tile above it are shut, you can choose to roll just one die.</p>
 <h3>Winning</h3><p>Everyone takes one turn each round, and the lowest score wins. Shut every tile and you score 0, the best there is. Ties count as a win for each of you.</p>
 <h3>Match length</h3><p>Play one game, best of 3 or best of 5. With three or more players, that means first to 2 wins or first to 3 wins. If two players get there together, keep playing until one is ahead.</p>
-<h3>Playing from different houses</h3><p>Tap Play with family, start a table and send the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. Turn on alerts at your table to hear about it with the game closed too. If someone wanders off, text them a nudge. Nobody can take or skip another person's turn, but you can end the series from the menu.</p>
+<h3>Playing from different houses</h3><p>Tap Play with family, start a table and send the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. Turn on alerts at your table to hear about it with the game closed too. If someone wanders off, tap Nudge. Their tiles light up if the game is open, and their phone gets an alert if alerts are on. You can text them too. Nobody can take or skip another person's turn, but you can end the series from the menu.</p>
 <h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Always open the game from that icon, because iPhone alerts only work there. If it asks whether you're already at the table, say yes. On Android, open the browser menu and tap Add to Home screen.</p>
 <h3>More than one game at a time</h3><p>Every table is its own private game with its own link, players and leaderboard. To play one group without the other, start a separate table for each and send each group its own link. Any number of tables can play at once, with 2, 3 or 4 people at each.</p>
-<h3>Taking a break or finishing</h3><p>Tap Menu, then Exit game, and your game waits for you on the front screen. When you're done playing, choose End the series. Everyone's wins are added up, the winner is announced, and the series goes on the leaderboard. A game that isn't finished doesn't count.</p>
-<h3>Leaderboard</h3><p>Each table keeps its own leaderboard. Pick the same table next time to keep adding to it. Games against the computer or on one shared phone are kept on that phone.</p>
-<p><a href="/privacy.html" style="color:var(--gold)">Privacy</a></p></div></dialog>
+<h3>Taking a break or finishing</h3><p>Tap Menu, then Exit game, and your game waits for you on the front screen. If you just close the game, it reopens right where you left off. When you're done playing, choose End the series. Everyone's wins are added up, the winner is announced, and the series goes on the leaderboard. A game that isn't finished doesn't count.</p>
+<h3>Leaderboard</h3><p>Each table keeps its own leaderboard. It tracks wins, average score, streaks and how often each of you shuts the box. Tap Challenge again to call everyone back. Games against the computer are kept on your phone.</p></div></dialog>
 <dialog id="menubox" aria-labelledby="mt"><div><header><h2 id="mt">Menu</h2><button data-close>Back to game</button></header>
 <div class="menu"><button class="main" data-close>Keep playing</button>
 <div id="minv"><p>Table <b id="mcode"></b></p><a id="msms">Text an invite</a><div id="malerts" class="al"></div></div>
-<button data-m="help">How to play</button><button data-m="scores">Leaderboard</button>
+<button data-m="help">How to play</button><button data-m="scores">Leaderboard</button><button data-m="settings">Settings</button>
 <button data-m="end" id="mend">End the series<small>Adds up everyone's wins</small></button>
 <div id="ask" hidden><p id="askt"></p><button class="main" data-m="yes">End the series</button><button data-m="no">Keep playing</button></div>
 <button data-m="leave">Exit game<small>It's saved, so you can come back</small></button></div></div></dialog>

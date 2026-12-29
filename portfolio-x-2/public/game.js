@@ -17,9 +17,9 @@ for(let m=1;m<4096;m++)best[m]=oneOk(m)?Math.min(avg(m,1),avg(m,2)):avg(m,2);
 const bestMove=(open,r)=>moves(open,r).reduce((a,b)=>best[open^b]<best[open^a]?b:a);
 const bestDice=open=>oneOk(open)&&avg(open,1)<avg(open,2)?1:2;
 // ---------- state ----------
-let S={phase:'home',place:'apart',mode:1,len:1,round:1,played:0,level:'easy',n:12,names:['','','','',''],players:[],cur:0,first:0,open:4095,roll:null,sel:0,hint:0,step:'roll'};
+let S={phase:'home',place:'apart',len:1,round:1,played:0,level:'easy',n:12,names:['','','','',''],players:[],cur:0,first:0,open:4095,roll:null,sel:0,hint:0,step:'roll'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('stb-setup')||'{}'))}catch(e){}
-S.mode=Math.min(3,Math.max(1,S.mode|0));
+if(S.place!=='cpu')S.place='apart';
 let timer=0,busy=false;
 let myId='';try{myId=localStorage.getItem('stb-id')||''}catch(e){}
 if(!/^[a-z0-9]{6,20}$/.test(myId)){myId='p'+Math.random().toString(36).slice(2,12).padEnd(8,'0');try{localStorage.setItem('stb-id',myId)}catch(e){}}
@@ -32,7 +32,7 @@ const sum=()=>S.roll.reduce((x,y)=>x+y,0);
 const me=()=>S.players[S.cur];
 const list=m=>[...Array(12).keys()].filter(i=>m>>i&1).map(i=>i+1).join(' + ');
 const later=(f,ms)=>{clearTimeout(timer);timer=setTimeout(f,ms)};
-function save(){try{localStorage.setItem('stb-setup',JSON.stringify({place:S.place,mode:S.mode,len:S.len,level:S.level,n:S.n,names:S.names}))}catch(e){}}
+function save(){try{localStorage.setItem('stb-setup',JSON.stringify({place:S.place,len:S.len,level:S.level,n:S.n,names:S.names}))}catch(e){}}
 // ---------- drawing ----------
 const pips=[,[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const side=v=>[...Array(9).keys()].map(i=>`<i class="${pips[v].includes(i)?'p':''}"></i>`).join('');
@@ -41,8 +41,7 @@ const pose=(v,x=0,y=0)=>`rotateX(-16deg) rotateY(-14deg) rotateX(${turnTo[v][0]+
 const cubes=a=>a.map(v=>`<div class="die" role="img" aria-label="${v}"><div class="cube" style="transform:${pose(v)}">${[1,2,3,4,5,6].map(f=>`<div style="transform:${where[f]} translateZ(33px)">${side(f)}</div>`).join('')}</div></div>`).join('');
 const drawDice=a=>$('dice').innerHTML=cubes(a);
 function opts(id,key,arr){$(id).innerHTML=arr.map(([v,t])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${S[key]==v}">${t}</button>`).join('')}
-function drawNames(){const c=S.place==='here'?S.mode+1:1;$('nl').textContent=c>1?"Players' names, in turn order":"What's your name?";
-  $('names').innerHTML=S.names.slice(0,c).map((x,i)=>`<input id="name${i}" autocomplete="off" aria-label="Player ${i+1} name" placeholder="${c>1?`Player ${i+1} name`:'Type your name'}" value="${esc(x)}">`).join('')}
+function drawNames(){$('nl').textContent="What's your name?";$('names').innerHTML=`<input id="name0" autocomplete="off" aria-label="Your name" placeholder="Type your name" value="${esc(S.names[0])}">`}
 const lens=c=>c>2?[[1,'One game'],[3,'First to 2 wins'],[5,'First to 3 wins']]:[[1,'One game'],[3,'Best of 3'],[5,'Best of 5']];
 const need=()=>(S.len+1)/2;
 // the match is over when one player alone has enough wins, so a shared win can't end it in a tie
@@ -57,6 +56,9 @@ const forget=c=>{tables=tables.filter(t=>t.code!==c);keepTables()};
 // the front screen: carry on with a game, or start one of three kinds
 const status={};
 const playing=()=>S.phase==='play'||S.phase==='over';
+// where this phone is playing right now, so that closing the game by accident reopens it there
+const wasIn=(()=>{try{return localStorage.getItem('stb-in')||''}catch(e){return''}})();
+const stay=v=>{try{v?localStorage.setItem('stb-in',v):localStorage.removeItem('stb-in')}catch(e){}};
 let saved=null;try{saved=JSON.parse(localStorage.getItem('stb-game')||'null')}catch(e){}
 if(!saved||!Array.isArray(saved.players)||!['play','over'].includes(saved.phase))saved=null;
 function saveGame(){if(S.online)return;
@@ -67,7 +69,7 @@ function drawHome(){
   const rows=(saved?`<button class="go" data-h="resume">Continue your game<small>${esc(saved.players.map(p=>p.name).join(', '))}</small></button>`:'')
     +(online?tables.map(t=>{const s=status[t.code]||{};return`<button class="${s.mine?'go':''}" data-t="${t.code}">${t.who?`Play with ${esc(clip2(t.who))}`:`Table ${t.code}`}<small>${esc(s.text||'Tap to go back to this table')}</small></button>`}).join(''):'');
   $('cont').innerHTML=rows?`<p>Keep playing</p>${rows}`:'';
-  $('ways').innerHTML=(rows?'<p>Start something new</p>':'')+[...(online?[['apart','Play with family','Everyone on their own phone']]:[]),['here','Share this phone','2 to 4 people, taking turns'],['cpu','Play the computer','Just you']].map(([v,t,d],i)=>`<button class="${!rows&&!i?'go':''}" data-w="${v}">${t}<small>${d}</small></button>`).join('')}
+  $('ways').innerHTML=(rows?'<p>Start something new</p>':'')+[...(online?[['apart','Play with family','Everyone on their own phone']]:[]),['cpu','Play the computer','Just you']].map(([v,t,d],i)=>`<button class="${!rows&&!i?'go':''}" data-w="${v}">${t}<small>${d}</small></button>`).join('')+(online?'<button class="quiet" data-h="code">Have a table code?</button>':'')}
 async function checkTables(){if(!online)return;
   await Promise.all(tables.map(async({code})=>{const t=openTable(code);let s=null;t.sub(x=>s=x);
     try{if(!await t.find())forget(code);else{const g=clean(s.game),on=g&&g.phase==='play',p=on&&g.players[g.cur],mineNow=on&&p.id===myId;
@@ -76,11 +78,10 @@ async function checkTables(){if(!online)return;
 const clip2=s=>String(s).slice(0,180);
 let typing=false; // entering a table code by hand
 function drawSetup(){const c=$('code').value.trim(),ap=S.place==='apart';
-  $('sh').textContent=ap?c&&!typing?`Join table ${c}`:'Play with family':S.place==='here'?'Share this phone':'Play the computer';
-  opts('mode','mode',[[1,'One on one'],[2,'3 players'],[3,'4 players']]);
+  $('sh').textContent=ap?c&&!typing?`Join table ${c}`:'Play with family':'Play the computer';
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
-  $('lv').hidden=S.place!=='cpu';$('mlv').hidden=ap;opts('mlen','len',lens(S.place==='here'?S.mode+1:2));
-  $('mv').hidden=S.place!=='here';$('sv').hidden=ap;$('cv').hidden=!ap||!typing;$('hascode').hidden=!ap||typing;$('hascode').textContent=c?'Use a different code':'I have a table code';
+  $('lv').hidden=S.place!=='cpu';$('mlv').hidden=ap;opts('mlen','len',lens(2));
+  $('sv').hidden=ap;$('cv').hidden=!ap||!typing;$('hascode').hidden=!ap||typing;$('hascode').textContent=c?'Use a different code':'I have a table code';
   $('start').textContent=!ap?'Start game':c||typing?'Join table':'Start a table';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
@@ -94,9 +95,9 @@ function drawTiles(){const t=$('tiles');
 function draw(){
   const lob=S.phase==='lobby',front=S.phase==='home',end=S.phase==='ended',set=front||lob||S.phase==='setup';
   $('home').hidden=!front;$('setup').hidden=S.phase!=='setup';$('lobby').hidden=!lob;$('play').hidden=set;
-  $('help').hidden=$('scores').hidden=!front;$('menu').hidden=!playing();$('back').hidden=front||playing();$('back').textContent=lob||end?'Home':'Back';
+  $('help').hidden=$('scores').hidden=$('gear').hidden=!front;$('menu').hidden=!playing();$('back').hidden=front||playing();$('back').textContent=lob||end?'Home':'Back';
   if(!playing()&&$('menubox').open)$('menubox').close();
-  drawTiles();if(!set)saveGame();$('tally').innerHTML='';
+  drawTiles();if(!set)saveGame();if(playing()||end)stay(playing()?S.online?S.code:'local':'');$('tally').innerHTML='';
   $('seats').innerHTML=set||end?'':S.players.map((p,i)=>`<div class="${S.phase==='play'&&i===S.cur?'now':''}">${esc(p.name)}<b>${S.phase==='play'&&i===S.cur?total(S.open):p.score??'–'}</b><small>${S.len>1?`${p.m} of ${need()} wins`:`${p.wins} ${p.wins===1?'win':'wins'}`}</small></div>`).join('');
   const wins=S.players.map(p=>S.len>1?p.m:p.wins),top=Math.max(0,...wins),ahead=S.players.filter((p,i)=>wins[i]===top),done=S.players.filter(p=>p.score!=null);
   $('lead').hidden=!playing();
@@ -113,13 +114,13 @@ function draw(){
     if(t)boom(l.filter(p=>p.wins===t).map(p=>p.name),`end${S.gid||''}${S.played}`);else stopBoom();
     m=!t?'Series over. No games were finished, so there\'s nothing to add up.':w.length>1?`${w.join(' and ')} tie the series! 🏆`:`${w[0]} wins the series! 🏆`;
     if(t)$('tally').innerHTML=`<ol class="rank">${l.map(p=>`<li><strong>${l.findIndex(q=>q.wins===p.wins)+1}</strong><div>${esc(p.name)}</div><strong>${p.wins}<span>${p.wins===1?'win':'wins'}</span></strong></li>`).join('')}</ol><p>${S.played?`${S.played} ${S.played===1?'game':'games'} played. `:''}Added to the leaderboard.</p>`;
-    a=[['fresh','New series',1],['board','Leaderboard',0]]}
+    a=[['fresh','Rematch',1],['share','Share result',0],['board','Leaderboard',0]];if(S.online)a.push(['lobby','Change game',0])}
   else if(S.phase==='over'){
     const lo=Math.min(...S.players.map(p=>p.score)),w=S.players.filter(p=>p.score===lo).map(p=>esc(p.name));
-    boom(S.players.filter(p=>p.score===lo).map(p=>p.name),`${S.gid||''}${S.played}`);
+    boom(S.players.filter(p=>p.score===lo).map(p=>p.name),`${S.gid||''}${S.played}`,lo===0);
     m=(w.length>1?`${w.join(' and ')} tie`:`${w[0]} wins`)+(lo?` with ${lo}.`:' by shutting the box!');a=[['again','Play again',1]];
     if(S.len>1){const c=champ();m=c?`${esc(c.name)} wins the match${S.players.length>2?` with ${c.m} wins`:`, ${S.players.map(p=>p.m).sort((x,y)=>y-x).join(' to ')}`}! 🏆`:`Round ${S.round}: ${m} First to ${need()} takes the match.`;a=[['again',c?'New match':'Next round',1]]}
-    if(inIt())a.push(['end','End series',0]);else a=[]}
+    if(inIt())a.push(['end','End series',0],['share','Share',0]);else a=[]}
   else if(busy)m=`${n} is rolling…`;
   else if(S.step==='roll'){m=cpu?`${S.last?`${n} shut ${list(S.last)}. `:''}Waiting for ${n} to roll.`:S.open===(1<<S.n)-1?`${n}, it's your turn. Tap the dice to roll.`:oneOk(S.open)?`${n}, roll again. One die or two?`:`${n}, tap the dice to roll again.`;
     if(!cpu)a=oneOk(S.open)?[['r2','Roll 2 dice',1],['r1','Roll 1 die',1]]:[['r2','Roll the dice',1]]}
@@ -129,23 +130,41 @@ function draw(){
   else{const s=total(S.open),r=S.roll.reduce((x,y)=>x+y),k=S.players.filter(p=>p.score==null).length;
     m=s?`${n} rolled ${r}. Nothing adds up to ${r}, so ${n} scores ${s}.`:`${n} shut the box! Score: 0.`;
     if(mine()||!S.online)a=[['next',k>1?`Next: ${esc(S.players[(S.cur+1)%S.players.length].name)}`:'See who won',1]]}
-  if(S.online&&S.phase==='play'&&!mine())a=[['nudge',`Text ${n} a nudge`,0]];
+  if(S.online&&S.phase==='play'&&!mine())a=[['nudge',nudged>Date.now()?`Nudged ${n}`:`Nudge ${n}`,1,nudged>Date.now()],['text',`Text ${n}`,0]];
   const had=$('acts').contains(document.activeElement);
   $('msg').innerHTML=m;$('acts').innerHTML=a.map(([id,t,main,off])=>`<button data-a="${id}" class="${main?'main':''}" ${off?'disabled':''}>${t}</button>`).join('');
   if(had)$('acts').querySelector('button:not(:disabled)')?.focus();
 }
+// ---------- settings, sound and vibration ----------
+let prefs={sound:1,buzz:1,calm:0};try{Object.assign(prefs,JSON.parse(localStorage.getItem('stb-prefs')||'{}'))}catch(e){}
+const calmNow=()=>!!prefs.calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const buzz=p=>{if(prefs.buzz&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(p)};
+function drawPrefs(){document.documentElement.classList.toggle('calm',!!prefs.calm);
+  $('prefs').innerHTML=[['sound','Sound'],...(navigator.vibrate&&!apple?[['buzz','Vibration']]:[]),['calm','Fewer animations']].map(([k,t])=>`<button data-p="${k}" role="switch" aria-checked="${!!prefs[k]}">${t}<b>${prefs[k]?'On':'Off'}</b></button>`).join('');drawAlerts()}
+let hiss=null;
+// a knock on wood: a short burst of filtered noise over a low thump
+function knock(at,pitch,vol){if(!prefs.sound||ear?.state!=='running')return;try{
+  if(!hiss){hiss=ear.createBuffer(1,ear.sampleRate*.12,ear.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
+  const t=ear.currentTime+at,n=ear.createBufferSource(),f=ear.createBiquadFilter(),g=ear.createGain(),o=ear.createOscillator(),h=ear.createGain();
+  n.buffer=hiss;f.type='bandpass';f.frequency.value=pitch;f.Q.value=2.5;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.055);n.connect(f).connect(g).connect(ear.destination);n.start(t);n.stop(t+.1);
+  o.frequency.setValueAtTime(pitch/5,t);o.frequency.exponentialRampToValueAtTime(pitch/9,t+.07);h.gain.setValueAtTime(vol*.55,t);h.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(h).connect(ear.destination);o.start(t);o.stop(t+.1)}catch(e){}}
+const diceNoise=n=>{for(const[t,v]of[[.02,.18],[.09,.14],[.17,.16],[.68,.9],[.74,.5],[.83,.3],[1.09,.5],[1.14,.3],[1.24,.2]])for(let i=0;i<n;i++)knock(t+Math.random()*.03+i*.02,1700+Math.random()*900,v*.7)};
+const tileNoise=c=>{for(let i=0;i<c;i++)knock(.1+i*.09,780+Math.random()*160,1)};
+const bits1=m=>{let c=0;for(;m;m&=m-1)c++;return c};
 // ---------- the dice explode and spell the winner's name ----------
 let boomKey='',boomRun=0;
 function stopBoom(){if(!boomKey&&$('boom').hidden)return;boomKey='';cancelAnimationFrame(boomRun);$('boom').hidden=true}
-function boom(names,key){if(key===boomKey)return;stopBoom();boomKey=key;
+function boom(names,key,box){if(key===boomKey)return;stopBoom();boomKey=key;
   const c=$('boom');c.hidden=false;const W=c.clientWidth||340,H=c.clientHeight||190,d=Math.min(2,devicePixelRatio||1),x=c.getContext('2d',{willReadFrequently:true});c.width=W*d;c.height=H*d;
   // write the name small, then turn its ink into pieces
-  const lines=names.length>2?['Tie!']:names.length>1?[names[0]+' &',names[1]]:names,room=(H-26)/lines.length;let size=Math.min(124,room*.8);const font=s=>`700 ${s}px "Libre Baskerville",Georgia,serif`;
+  const lines=box?['Shut the box!',names.length>1?'Tie!':names[0]]:names.length>2?['Tie!']:names.length>1?[names[0]+' &',names[1]]:names,room=(H-26)/lines.length;let size=Math.min(124,room*.8);const font=s=>`700 ${s}px "Libre Baskerville",Georgia,serif`;
   x.setTransform(d,0,0,d,0,0);x.font=font(size);const wide=Math.max(...lines.map(l=>x.measureText(l).width));size*=Math.min(1,(W-36)/wide);
   x.font=font(size);x.textAlign='center';x.textBaseline='middle';const write=()=>{x.fillStyle='#f2c14e';lines.forEach((l,i)=>x.fillText(l,W/2,H/2+(i-(lines.length-1)/2)*Math.min(room,size*1.25)))};write();
   const px=x.getImageData(0,0,c.width,c.height).data,gap=Math.max(2.2,size/27),bits=[];
   for(let v=0;v<H;v+=gap)for(let u=0;u<W;u+=gap){const i=(Math.floor(v*d)*c.width+Math.floor(u*d))*4;if(px[i+3]>120)bits.push({u,v,col:`rgb(${px[i]},${px[i+1]},${px[i+2]})`})}
-  const s=62,at=[W/2-s*.75,W/2+s*.75],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const s=62,at=[W/2-s*.75,W/2+s*.75],calm=calmNow();
+  const rain=box?Array.from({length:90},(_,i)=>({x:Math.random()*W,y:-Math.random()*H*1.6,s:4+Math.random()*6,v:70+Math.random()*90,r:Math.random()*6,c:['#f2c14e','#fffaf0','#e8574a','#6fd3a5'][i%4]})):[];
+  if(box&&!calm){$('tiles').classList.add('party');setTimeout(()=>$('tiles').classList.remove('party'),4200)}
   for(const b of bits){const k=Math.random()<.5?0:1,a=Math.random()*6.283,f=(.25+Math.random()*.75)*W*.62;b.x=at[k]+(Math.random()-.5)*s;b.y=H/2+(Math.random()-.5)*s;b.ex=b.x+Math.cos(a)*f;b.ey=b.y+Math.sin(a)*f*.62;b.w=Math.random()*.22;b.r=Math.random()*6-3;b.white=Math.random()<.8}
   const die=(cx,v,rot,g)=>{x.save();x.translate(cx,H/2);x.rotate(rot);x.scale(g,g);x.fillStyle='#fffaf0';x.beginPath();x.roundRect?x.roundRect(-s/2,-s/2,s,s,12):x.rect(-s/2,-s/2,s,s);x.fill();x.fillStyle='#1d120a';for(const p of pips[v]){x.beginPath();x.arc((p%3-1)*s*.27,(Math.floor(p/3)-1)*s*.27,s*.085,0,7);x.fill()}x.restore()};
   const out=t=>1-(1-t)**3,soft=t=>t<.5?4*t**3:1-(-2*t+2)**3/2,sq=gap*.98;
@@ -154,10 +173,10 @@ function boom(names,key){if(key===boomKey)return;stopBoom();boomKey=key;
     const e=Math.min(1,(ms-650)/480),g=Math.min(1.22,Math.max(0,(ms-1050)/1150));let more=false;
     for(const b of bits){const m=soft(Math.min(1,Math.max(0,g-b.w))),o=out(e),X=b.x+(b.ex-b.x)*o,Y=b.y+(b.ey-b.y)*o;if(m<1)more=true;
       const z=sq*(1+(1-m)*1.3);x.fillStyle=m<.85&&b.white?'#fffaf0':b.col;x.save();x.translate(X+(b.u-X)*m,Y+(b.v-Y)*m);x.rotate(b.r*(1-m));x.fillRect(-z/2,-z/2,z,z);x.restore()}
-    if(!more){x.clearRect(0,0,W,H);write()}
+    if(!more){x.clearRect(0,0,W,H);write();const t=(ms-2300)/1000;if(box&&!calm&&t<4.2){for(const p of rain){const y=p.y+p.v*t*1.6;if(y>H)continue;x.save();x.translate(p.x+Math.sin(t*3+p.r)*9,y);x.rotate(p.r+t*4);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);x.restore()}return true}}
     return more};
   if(calm){frame(9999);return}
-  try{[523,659,784,1047].forEach((f,i)=>{if(ear?.state!=='running')return;const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+.62+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.55)})}catch(e){}
+  try{[523,659,784,1047].forEach((f,i)=>{if(!prefs.sound||ear?.state!=='running')return;const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+.62+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.55)})}catch(e){}
   const t0=performance.now(),run=n=>{if(frame(n-t0))boomRun=requestAnimationFrame(run)};boomRun=requestAnimationFrame(run)}
 // ---------- play ----------
 const inIt=()=>!S.online||S.players.some(p=>p.id===myId);
@@ -168,7 +187,7 @@ function go(){draw();if(S.phase==='play'&&!S.online&&me().cpu&&!busy)later(cpuSt
 const face=()=>1+Math.floor(Math.random()*6),dice=d=>Array.from({length:d},face);
 // throw the dice in from the side, bouncing and spinning, so that they stop on the given numbers
 function throwDice(vals,done){busy=true;$('dice').className='';drawDice(vals);draw();
-  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ms=calm?450:1300,w=$('felt').clientWidth;
+  diceNoise(vals.length);buzz([15,40,15,480,35,300,20]);const calm=calmNow(),ms=calm?450:1300,w=$('felt').clientWidth;
   [...$('dice').children].forEach((d,i)=>{const c=d.firstChild,v=vals[i],s=i?1:-1;if(!d.animate)return;
     if(calm){d.animate([{opacity:0},{opacity:1}],{duration:ms});return}
     d.animate([{transform:`translate(${-w*.75}px,${60+s*25}px)`,easing:'cubic-bezier(.2,.6,.4,1)'},{transform:`translate(${-w*.32}px,-70px)`,offset:.28,easing:'cubic-bezier(.6,0,.8,.5)'},{transform:`translate(${w*.06}px,${18+s*12}px)`,offset:.52,easing:'cubic-bezier(.2,.6,.4,1)'},{transform:`translate(${w*.09}px,-26px)`,offset:.68,easing:'cubic-bezier(.6,0,.8,.5)'},{transform:`translate(${w*.04}px,6px)`,offset:.84},{transform:'none'}],{duration:ms});
@@ -176,7 +195,7 @@ function throwDice(vals,done){busy=true;$('dice').className='';drawDice(vals);dr
   later(()=>{busy=false;done()},ms+60)}
 function roll(d){if(busy||S.step!=='roll')return;S.sel=S.hint=0;S.roll=Array.from({length:d},()=>1+Math.floor(Math.random()*6));
   S.step=moves(S.open,sum()).length?'pick':'done';push();throwDice(S.roll,go)}
-function shut(){clearTimeout(auto);if(!S.roll||S.step!=='pick'||total(S.sel)!==sum())return;S.open^=S.sel;S.last=S.sel;S.sel=S.hint=0;S.step=S.open?'roll':'done';push();go()}
+function shut(){clearTimeout(auto);if(!S.roll||S.step!=='pick'||total(S.sel)!==sum())return;tileNoise(bits1(S.sel));buzz(35);S.open^=S.sel;S.last=S.sel;S.sel=S.hint=0;S.step=S.open?'roll':'done';push();go()}
 function next(){me().score=total(S.open);
   if(S.players.some(p=>p.score==null)){S.cur=(S.cur+1)%S.players.length;return newTurn()}
   const lo=Math.min(...S.players.map(p=>p.score));S.players.forEach(p=>{if(p.score===lo){p.wins++;p.m++}});S.played++;S.phase='over';S.roll=null;if(!S.online)keep(lo);push();draw()}
@@ -193,14 +212,39 @@ function cpuStep(){const hard=S.level==='tough';
 let board={},lastCode='';try{lastCode=localStorage.getItem('stb-table')||''}catch(e){}
 const local=()=>{try{return JSON.parse(localStorage.getItem('stb-board')||'{}')||{}}catch(e){return{}}};
 function keep(lo){const b=local();for(const p of S.players){const k='n:'+p.name.toLowerCase(),e=b[k]||{games:0,wins:0,shut:0,best:99};
-    b[k]={...e,name:p.name,games:e.games+1,wins:e.wins+(p.score===lo),shut:e.shut+(p.score===0),best:Math.min(e.best,p.score)}}
+    b[k]={...e,name:p.name,games:e.games+1,wins:e.wins+(p.score===lo),shut:e.shut+(p.score===0),best:Math.min(e.best,p.score),total:(e.total||0)+p.score,counted:(e.counted||0)+1,streak:p.score===lo?(e.streak||0)+1:0,run:Math.max(e.run||0,p.score===lo?(e.streak||0)+1:0)}}
   try{localStorage.setItem('stb-board',JSON.stringify(b))}catch(e){}}
-function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Object.values(b||{}).filter(x=>x&&typeof x==='object').map(x=>({name:clip(x.name),games:int(x.games),wins:int(x.wins),shut:int(x.shut),best:int(x.best),series:int(x.series)})).sort((x,y)=>y.wins-x.wins||x.best-y.best||x.games-y.games).slice(0,20);
-  return l.length?`<ol class="rank">${l.map((x,i)=>`<li><strong>${i+1}</strong><div>${esc(x.name)}<span>${x.series?`${x.series} series won, best`:'Best'} score ${x.best}, ${x.games} ${x.games===1?'game':'games'}${x.shut?`, shut the box ${x.shut===1?'once':x.shut+' times'}`:''}</span></div><strong>${x.wins}<span>${x.wins===1?'win':'wins'}</span></strong></li>`).join('')}</ol>`:`<p>${empty}</p>`}
-async function showBoard(){const code=S.online&&live?S.code:online?lastCode:'';
-  const show=(b,msg)=>$('ranks').innerHTML=(code?`<h3>Table ${esc(code)}</h3>${b?ranks(b,'No finished games at this table yet.'):`<p>${msg}</p>`}`:'')+`<h3>On this phone</h3>${ranks(local(),'No finished games yet. Games against the computer or on one shared phone show up here.')}`;
-  show(S.online&&live?board:null,'Loading…');if(!$('scorebox').open)$('scorebox').showModal();
-  if(code&&!(S.online&&live)){const t=openTable(code);let b=null;t.sub(s=>b=s.board||{});try{const ok=await t.find();show(b,ok?'':"This table isn't there any more.")}catch(e){show(null,"Couldn't load this table's scores. Check your connection.")}t.close()}}
+function ranks(b,empty){const int=v=>Math.max(0,Math.floor(Number(v))||0),l=Object.values(b||{}).filter(x=>x&&typeof x==='object').map(x=>({name:clip(x.name),...Object.fromEntries(['games','wins','shut','best','series','total','counted','streak','run'].map(k=>[k,int(x[k])]))})).sort((x,y)=>y.wins-x.wins||x.best-y.best||x.games-y.games).slice(0,20);
+  return l.length?`<ol class="rank">${l.map((x,i)=>{const more=[x.series&&`${x.series} series won`,x.run>1&&`best streak ${x.run}`,x.shut&&`shut the box ${x.shut===1?'once':x.shut+' times'}`].filter(Boolean).join(', ');
+    return`<li><strong>${i+1}</strong><div>${esc(x.name)}${x.streak>1?` 🔥 ${x.streak} in a row`:''}<span>Won ${Math.round(100*x.wins/Math.max(1,x.games))}% of ${x.games} ${x.games===1?'game':'games'}. Best ${x.best}${x.counted?`, average ${Math.round(x.total/x.counted)}`:''}.</span>${more?`<span>${more[0].toUpperCase()+more.slice(1)}.</span>`:''}</div><strong>${x.wins}<span>${x.wins===1?'win':'wins'}</span></strong></li>`}).join('')}</ol>`:`<p>${empty}</p>`}
+// one rivalry for each table, the one being played first
+async function showBoard(){const all=online?[...tables].sort((x,y)=>(y.code===S.code&&S.online)-(x.code===S.code&&S.online)):[],got={};
+  const show=()=>$('ranks').innerHTML=all.map(t=>{const g=got[t.code],inside=S.online&&t.code===S.code&&playing();
+    return`<h3>${t.who?`You and ${esc(clip2(t.who))}`:'Your table'}<small>${t.code}</small></h3>${g?g.gone?"<p>This table isn't there any more.</p>":g.fail?"<p>Couldn't load these scores. Check your connection.</p>":ranks(g.board,'No finished games yet.'):'<p>Loading…</p>'}${g?.board&&!inside?`<div class="riv"><button data-c="${t.code}">Challenge again</button><a href="${esc(text(`Rematch? Come play Shut the box! ${location.origin}/?t=${t.code}`))}">Text them</a></div>`:''}`}).join('')
+    +`<h3>Against the computer</h3>${ranks(local(),'No finished games yet.')}`;
+  show();if(!$('scorebox').open)$('scorebox').showModal();
+  await Promise.all(all.map(async({code})=>{if(S.online&&live&&code===S.code){got[code]={board};return show()}
+    const t=openTable(code);let s=null;t.sub(x=>s=x);try{got[code]=await t.find()?{board:s.board||{}}:{gone:1}}catch(e){got[code]={fail:1}}t.close();show()}))}
+let calling=false;
+function challenge(c){$('scorebox').close();if(S.online&&S.code===c){toLobby();calling=true;callAll()}else{goTable(c);calling=true}}
+function callAll(){if(calling&&seated()){calling=false;db.nudge().then(()=>tell('Challenge sent'),()=>{})}}
+$('ranks').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c)challenge(c)};
+// a picture of the result to send to people
+async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=H;const end=S.phase==='ended',F='"Libre Baskerville",Georgia,serif';
+  const l=[...S.players].sort((a,b)=>end?b.wins-a.wins:a.score-b.score),top=l.filter(p=>end?p.wins===l[0].wins:p.score===l[0].score).map(p=>p.name),box=!end&&l[0].score===0;
+  const fit=(t,s,w,f=F)=>{do x.font=`700 ${s}px ${f}`;while(x.measureText(t).width>w&&(s-=2)>20)},rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()};
+  x.fillStyle='#6b4120';x.fillRect(0,0,W,H);x.fillStyle='#d9ac45';rr(36,36,W-72,H-72,44);x.fillStyle='#176044';rr(44,44,W-88,H-88,38);x.fillStyle='#2f1a09';rr(44,44,W-88,250,38);x.fillRect(44,200,W-88,94);
+  x.textAlign='center';x.textBaseline='middle';const w=(W-140)/12;for(let i=0;i<12;i++){x.fillStyle='#eec585';rr(70+i*w+5,74,w-10,196,12);x.fillStyle='#1d120a';x.font=`700 38px ${F}`;x.fillText(i+1,70+i*w+w/2,172)}
+  x.fillStyle='#f2c14e';fit('Shut the box',92,W-200);x.fillText('Shut the box',W/2,400);
+  x.fillStyle='#fbf3dc';const head=top.length>1?`${top.join(' and ')} tie!`:`${top[0]} ${box?'shut the box!':end?'wins the series!':'wins!'}`;fit(head,64,W-180);x.fillText(head,W/2,520);
+  l.forEach((p,i)=>{const y=620+i*140;x.fillStyle=i?'#0c3d2c':'#fbf3dc';rr(100,y,W-200,116,22);x.fillStyle=i?'#fbf3dc':'#1d120a';x.textAlign='left';fit(p.name,50,W-560,'Nunito,sans-serif');x.fillText(p.name,144,y+60);x.textAlign='right';const v=end?`${p.wins} ${p.wins===1?'win':'wins'}`:`${p.score}`;fit(v,52,260,'Nunito,sans-serif');x.fillText(v,W-144,y+60)});
+  x.textAlign='center';x.fillStyle='#f2c14e';fit(`Play at ${location.host}`,38,W-200,'Nunito,sans-serif');x.fillText(`Play at ${location.host}`,W/2,H-110);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'shut-the-box-result.png',{type:'image/png'}),say=`${head} Play Shut the box: ${location.origin}`;
+  if(navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file],text:say})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);tell('Scorecard saved')}
+$('gear').onclick=()=>{drawPrefs();$('setbox').showModal()};
+$('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
+$('setbox').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(l==='alert')askAlerts();if(l==='alertoff')dropAlerts()});
 $('help').onclick=()=>$('helpbox').showModal();$('scores').onclick=showBoard;
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()}));
 // ---------- different houses: one shared table ----------
@@ -218,7 +262,7 @@ function openTable(code){
   const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s);if(fn!=='stb_open')ping(code)};
   const sub=f=>{subs.push(f);if(now)f(now)};
   return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open'),start:poll,close(){stop=true;clearTimeout(tick)},
-    play:d=>write('stb_play',{p_game:d}),seat:(id,name)=>write('stb_seat',{p_id:id,p_name:name}),sub}}
+    play:d=>write('stb_play',{p_game:d}),seat:(id,name)=>write('stb_seat',{p_id:id,p_name:name}),nudge:()=>write('stb_nudge',{p_from:myId}),sub}}
 let db=null,seats=[],raw=null,live=false,sending=0,queue=Promise.resolve();
 const game=()=>({set:d=>db.play(d)}),seat=id=>({set:d=>db.seat(id,d.name),delete:()=>db.seat(id,null)}),rid=()=>Math.random().toString(36).slice(2,10);
 const seated=()=>seats.some(s=>s.id===myId);
@@ -237,7 +281,7 @@ function clean(d){if(!d||!Array.isArray(d.players)||!d.players.length||!['play',
 function take(){if(!S.online||sending)return;const g=clean(raw);
   if(S.phase==='lobby'){if(g&&g.phase!=='ended'&&g.players.some(p=>p.id===myId))return enter(g);return draw()}
   if(!g||g.stamp===S.stamp)return;enter(g)}
-function enter(g){const fresh=g.roll&&g.step!=='roll'&&!(S.phase==='play'&&S.gid===g.gid&&String(S.roll)===String(g.roll)&&S.open===g.open);
+function enter(g){const dropped=S.phase==='play'&&S.gid===g.gid&&S.cur===g.cur?S.open&~g.open:0;if(dropped>0)tileNoise(bits1(dropped));const fresh=g.roll&&g.step!=='roll'&&!(S.phase==='play'&&S.gid===g.gid&&String(S.roll)===String(g.roll)&&S.open===g.open);
   clearTimeout(timer);busy=false;const was=S.phase==='play'&&mine();Object.assign(S,g,{sel:0,hint:0});if(S.phase==='play'&&!was&&mine())tell("It's your turn!");fresh?throwDice(g.roll,draw):draw()}
 function drawLobby(){const g=clean(raw),on=g&&g.phase!=='ended';$('lsum').textContent=`Game options: ${lens(seats.length).find(x=>x[0]===S.len)[1].toLowerCase()}, ${S.n} tiles`;opts('llen','len',lens(seats.length));opts('lsize','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);$('shown').textContent=S.code||'';
@@ -248,7 +292,11 @@ function drawLobby(){const g=clean(raw),on=g&&g.phase!=='ended';$('lsum').textCo
   if(dup&&!seated()){$('ltext').textContent=`${dup.name} is already at this table. Is that you?`;$('lacts').innerHTML='<button class="main" data-l="me">Yes, that\'s me</button><button data-l="notme">No, I\'ll change my name</button>';return}
   $('lacts').innerHTML=(on?`<button class="main" data-l="watch">${g.players.some(p=>p.id===myId)?'Back to the game':'Watch the game'}</button>`:'')
     +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>3?'disabled':''}>${seats.length>3?'Table is full':'Sit down'}</button>`:'')
-    +`<button class="${on?'':'main'}" data-l="deal" ${live&&seated()&&seats.length>1?'':'disabled'}>${on?'Start a new game instead':'Start game'}</button>`}
+    +`<button class="${on?'':'main'}" data-l="deal" ${live&&seated()&&seats.length>1?'':'disabled'}>${on?'Start a new game instead':'Start game'}</button>`
+    +(live&&seated()&&seats.length>1&&!on?`<button data-l="poke" ${nudged>Date.now()?'disabled':''}>${nudged>Date.now()?'Nudge sent':'Nudge everyone to come play'}</button>`:'')}
+let nudged=0;
+function poked(who,turn){tell(turn?`${who} is waiting. It's your turn!`:`${who} wants to play!`);buzz([80,60,80,60,160]);knock(.0,900,.8);knock(.16,900,.8);const t=$('tiles');t.classList.remove('lit');void t.offsetWidth;t.classList.add('lit');setTimeout(()=>t.classList.remove('lit'),2600)}
+function nudge(){nudged=Date.now()+8000;draw();setTimeout(()=>{if(S.online)draw()},8100);return db.nudge().catch(()=>{nudged=0;note("That nudge didn't get through. Try again.");draw()})}
 let dup=null;
 function setId(id){myId=id;try{localStorage.setItem('stb-id',id)}catch(e){}saveSub()}
 function sit(){if(!live||seated())return;const nm=clip(S.names[0].trim()).toLowerCase();dup=seats.find(s=>s.name.trim().toLowerCase()===nm)||null;if(dup)return draw();if(seats.length>3)return;seat(myId).set({name:clip(S.names[0].trim())||'Player',at:Date.now()}).then(()=>note(''),e=>failed(e,sit))}
@@ -261,14 +309,15 @@ async function connect(code){
   catch(e){if(db===t){form(code||'');note("Couldn't reach the table. Check your connection and try again.")}return}
   if(db!==t)return;
   live=true;history.replaceState({in:1},'','/?t='+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
-  let first=true;t.sub(s=>{const had=seats.map(x=>x.id);raw=s.game;board=s.board||{};if(S.online&&live&&$('scorebox').open)showBoard();seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:clip(x?.name??'Player'),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);
-    if(seated())remember();if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take()});
+  let first=true,heard=0;t.sub(s=>{const nd=s.nudge,at=Number(nd?.at)||0;if(at>heard){if(!first&&Array.isArray(nd.to)&&nd.to.includes(myId))poked(clip(nd.from),!!nd.turn);heard=at}
+    const had=seats.map(x=>x.id);raw=s.game;board=s.board||{};seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:clip(x?.name??'Player'),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);
+    if(seated())remember();if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take();callAll()});
   sit();draw();t.start()}
 const pushy='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 let subbed=false,asking=false;
 const api=(p,o={})=>fetch(T.url+p,{...o,headers:{apikey:T.key,'Content-Type':'application/json'}});
 const ping=code=>api('/functions/v1/stb-notify',{method:'POST',body:JSON.stringify({code}),keepalive:true}).catch(()=>{});
-const here=on=>{if(online&&subbed)api('/rest/v1/rpc/stb_here',{method:'POST',body:JSON.stringify({p_id:myId,p_on:on}),keepalive:true}).catch(()=>{})};
+const here=on=>{if(online&&subbed)api('/rest/v1/rpc/stb_here',{method:'POST',body:JSON.stringify({p_id:myId,p_on:on,p_code:S.online?S.code:null}),keepalive:true}).catch(()=>{})};
 setInterval(()=>{if(S.online&&!document.hidden)here(true)},6000);
 document.addEventListener('visibilitychange',()=>here(!document.hidden&&!!S.online));addEventListener('pagehide',()=>here(false));
 async function saveSub(ask){if(!online||!pushy||Notification.permission!=='granted')return false;
@@ -278,18 +327,19 @@ async function saveSub(ask){if(!online||!pushy||Notification.permission!=='grant
     const k=s.toJSON().keys,r=await api('/rest/v1/rpc/stb_sub',{method:'POST',body:JSON.stringify({p_id:myId,p_endpoint:s.endpoint,p_p256dh:k.p256dh,p_auth:k.auth})});
     if(!r.ok)throw Error(r.status);subbed=true;if(S.online)here(true);return true}catch(e){return false}}
 async function askAlerts(){asking=true;drawAlerts();try{if(await Notification.requestPermission()==='granted'&&!await saveSub(true))note("Alerts couldn't be turned on. Check your connection and try again.")}catch(e){}asking=false;drawAlerts()}
-function drawAlerts(){for(const b of document.querySelectorAll('.al')){b.hidden=!live;
-  b.innerHTML=!pushy?apple&&!standalone()?`<span>Want an alert when it's your turn? Tap Share, then <b>Add to Home Screen</b>. Open the game from there and join table <b>${esc(S.code)}</b>.</span>`:'<span>This browser can\'t send alerts.</span>'
-    :subbed?'<span>Alerts are on for your turn.</span>'
+async function dropAlerts(){try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await api('/rest/v1/rpc/stb_unsub',{method:'POST',body:JSON.stringify({p_endpoint:s.endpoint})});await s.unsubscribe()}subbed=false}catch(e){note("Alerts couldn't be turned off. Try again.")}drawAlerts()}
+function drawAlerts(){for(const b of document.querySelectorAll('.al')){b.hidden=b.id==='salerts'?!online||!tables.length:!live;
+  b.innerHTML=!pushy?apple&&!standalone()?`<span>Want an alert when it's your turn? Tap Share, then <b>Add to Home Screen</b>. Open the game from there and join table <b>${esc(S.code||tables[0]?.code||'')}</b>.</span>`:'<span>This browser can\'t send alerts.</span>'
+    :subbed?'<span>Alerts are on for your turn.</span>'+(b.id==='salerts'?'<button data-l="alertoff">Turn off</button>':'')
     :Notification.permission==='denied'?'<span>Alerts are blocked. Allow notifications for this game in your phone\'s settings.</span>'
     :`<span>Get an alert when it's your turn</span><button data-l="alert" ${asking?'disabled':''}>${asking?'Turning on…':'Turn on'}</button>`}}
 if(pushy){navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.go)goTable(String(e.data.go))});saveSub()}
 let ear=null,bye=0;
 addEventListener('pointerdown',()=>{try{ear??=new (window.AudioContext||window.webkitAudioContext)();if(ear.state==='suspended')ear.resume()}catch(e){}});
-function chime(){try{[659,880].forEach((f,i)=>{const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.5)})}catch(e){}navigator.vibrate?.(120)}
-function tell(t){$('toast').textContent=t;$('toast').classList.add('on');chime();clearTimeout(bye);bye=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+function chime(){if(prefs.sound)try{[659,880].forEach((f,i)=>{const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.5)})}catch(e){}buzz(120)}
+function tell(t){try{$('toast').hidePopover?.();$('toast').showPopover?.()}catch(e){}$('toast').textContent=t;$('toast').classList.add('on');chime();clearTimeout(bye);bye=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function home(){dup=null;db?.close();clearTimeout(timer);clearTimeout(auto);busy=false;try{history.replaceState(history.state,'','/')}catch(e){}
-  db=null;live=false;typing=false;$('code').value='';Object.assign(S,{online:false,phase:'home',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw();checkTables();scrollTo(0,0)}
+  stay('');db=null;live=false;typing=false;calling=false;$('code').value='';Object.assign(S,{online:false,phase:'home',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw();checkTables();scrollTo(0,0)}
 // the phone's own Back button steps back inside the game
 function deeper(){try{if(!history.state?.in)history.pushState({in:1},'')}catch(e){}}
 addEventListener('popstate',()=>{const d=document.querySelector('dialog[open]');if(d){d.close();deeper();return}if(S.phase!=='home')home()});
@@ -300,20 +350,21 @@ $('invite').onclick=async()=>{const b=$('invite'),say=t=>{b.textContent=t;setTim
   if(navigator.share)try{return await navigator.share({title:'Shut the box',text:'Come play Shut the box with me',url:link()})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link());say('Link copied')}catch(e){note('Send this link: '+link())}};
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='invite')return;const l=b.dataset.l;
-  if(b.dataset.out===myId)forget(S.code);if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
+  if(b.dataset.out===myId)seat(myId).delete().catch(()=>{}).then(home);else if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
   else if(b.dataset.k){S[b.dataset.k]=+b.dataset.v;S.open=(1<<S.n)-1;save();draw()}
-  else if(l==='me'){setId(dup.id);dup=null;remember();take();draw()}else if(l==='notme'){form(S.code);$('name0').focus()}else if(l==='sit')sit();else if(l==='alert')askAlerts();else if(l==='deal')deal();else if(l==='watch'){const g=clean(raw);if(g)enter(g)}});
-const act={end(){endSeries()},board(){showBoard()},fresh(){if(S.online)return toLobby();S.players.forEach(p=>{p.wins=0;p.m=0});Object.assign(S,{first:0,round:1,played:0});newRound()},nudge(){location.href=text(`${me().name}, it's your turn in Shut the box! ${link()}`)},r1:()=>roll(1),r2:()=>roll(2),shut,next,hint(){S.sel=0;S.hint=bestMove(S.open,S.roll.reduce((x,y)=>x+y));draw()},
+  else if(l==='me'){setId(dup.id);dup=null;remember();take();draw()}else if(l==='notme'){form(S.code);$('name0').focus()}else if(l==='sit')sit();else if(l==='poke')nudge();else if(l==='alert')askAlerts();else if(l==='deal')deal();else if(l==='watch'){const g=clean(raw);if(g)enter(g)}});
+const act={end(){endSeries()},board(){showBoard()},fresh(){if(S.online)return seats.length>1&&seated()?deal():toLobby();S.players.forEach(p=>{p.wins=0;p.m=0});Object.assign(S,{first:0,round:1,played:0});newRound()},share(){shareResult().catch(()=>note("The scorecard couldn't be made. Try again."))},lobby(){toLobby()},nudge(){nudge()},text(){location.href=text(`${me().name}, it's your turn in Shut the box! ${link()}`)},r1:()=>roll(1),r2:()=>roll(2),shut,next,hint(){S.sel=0;S.hint=bestMove(S.open,S.roll.reduce((x,y)=>x+y));draw()},
   again(){if(S.len>1&&!champ())S.round++;else{S.round=1;S.players.forEach(p=>p.m=0)}S.first=(S.first+1)%S.players.length;newRound()}};
 let auto=0;
 $('dice').onclick=()=>{if(S.phase==='play'&&S.step==='roll'&&mine()&&!busy)roll(2)};
 $('acts').onclick=e=>{const b=e.target.closest('button');if(b)act[b.dataset.a]()};
-$('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.sel^=1<<b.dataset.i;S.hint=0;draw();clearTimeout(auto);
+$('tiles').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.sel^=1<<b.dataset.i;knock(0,1250,.35);buzz(12);S.hint=0;draw();clearTimeout(auto);
   if(total(S.sel)===sum())auto=setTimeout(()=>{if(S.phase==='play'&&S.step==='pick'&&mine())shut()},900)}};
 $('setup').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
   S[k]=k==='level'||k==='place'?v:+v;S.open=(1<<S.n)-1;save();draw();document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus()});
 $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;note('');
-  if(b.dataset.h){Object.assign(S,saved,{online:false});busy=false;deeper();go()}
+  if(b.dataset.h==='code'){S.place='apart';S.phase='setup';typing=true;$('code').value='';deeper();draw();$('code').focus()}
+  else if(b.dataset.h){Object.assign(S,saved,{online:false});busy=false;deeper();go()}
   else if(b.dataset.t){if(S.names[0].trim())goTable(b.dataset.t);else form(b.dataset.t)}
   else{S.place=b.dataset.w;S.phase='setup';typing=false;$('code').value='';save();deeper();draw();scrollTo(0,0)}};
 $('back').onclick=()=>{note('');home()};
@@ -321,7 +372,7 @@ $('hascode').onclick=()=>{typing=true;$('code').value='';draw();$('code').focus(
 $('addemoji').onclick=()=>{const o=$('emoji').hidden;$('emoji').hidden=!o;$('addemoji').setAttribute('aria-expanded',o)};
 $('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;if(S.online){$('mcode').textContent=S.code;$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
 $('menubox').addEventListener('click',e=>{const b=e.target.closest('button'),m=b?.dataset.m;if(b?.dataset.l)return askAlerts();if(!m)return;
-  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();
+  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){drawPrefs();$('setbox').showModal()}
   else if(m==='end'){$('askt').textContent=`End the series${S.online?' for everyone':''}?${S.phase==='play'?" The game you're in the middle of won't count.":''}`;$('ask').hidden=false;b.hidden=true;$('ask').scrollIntoView({block:'nearest'})}
   else if(m==='no'){$('ask').hidden=true;$('mend').hidden=false}
   else{$('menubox').close();m==='yes'?endSeries():home()}});
@@ -332,19 +383,18 @@ $('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)|
 $('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');};
 $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
-  if(blank){note($('names').children.length>1?'Add a name for every player first.':'Add your name first.');blank.focus();return}
+  if(blank){note('Add your name first.');blank.focus();return}
   if(S.place==='apart'){const c=$('code').value;if((c||typing)&&c.length!==6)return note('Table codes have 6 letters or numbers.');
     Object.assign(S,{online:true,phase:'lobby'});connect(c);return}
-  S.online=false;const c=S.place==='here'?S.mode+1:1;
-  S.players=S.names.slice(0,c).map((x,i)=>({name:clip(x.trim())||`Player ${i+1}`,cpu:false,score:null,wins:0,m:0}));
-  if(S.place==='cpu')S.players.push({name:'Computer',cpu:true,score:null,wins:0,m:0});S.first=0;S.round=1;S.played=0;newRound()};
+  S.online=false;
+  S.players=[{name:clip(S.names[0].trim()),cpu:false,score:null,wins:0,m:0},{name:'Computer',cpu:true,score:null,wins:0,m:0}];S.first=0;S.round=1;S.played=0;newRound()};
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 function goTable(c){if(!online||!/^[A-Z0-9]{6}$/.test(c)||S.online&&S.code===c)return;form(c);if(S.names[0].trim())$('start').click()}
-function fromLink(){const q=new URLSearchParams(location.search),c=(q.get('t')||location.hash.slice(1)).toUpperCase();if(!online||!/^[A-Z0-9]{6}$/.test(c)||S.online&&c===S.code)return;
-  if(q.get('go'))return goTable(c);
-  if(tables.some(t=>t.code===c)&&S.names[0].trim()&&!standalone())return goTable(c); // back where you were after a reload
-  if(standalone()&&tables.length)return; // the icon was made from an invite; now the front screen is more useful
-  form(c)}
+function fromLink(first){const q=new URLSearchParams(location.search),t=(q.get('t')||location.hash.slice(1)).toUpperCase(),c=online&&/^[A-Z0-9]{6}$/.test(t)?t:'';if(S.online&&c===S.code)return;
+  if(c&&q.get('go'))return goTable(c);
+  if(c&&!(standalone()&&tables.length))return tables.some(t=>t.code===c)&&S.names[0].trim()?goTable(c):form(c);
+  // the icon may carry an old invite, so what matters is where this phone was playing
+  if(first!==true||!wasIn)return;if(wasIn==='local'){if(saved){Object.assign(S,saved,{online:false});deeper();go()}}else goTable(wasIn)}
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;draw();checkTables();fromLink();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',fromLink);
+S.open=(1<<S.n)-1;draw();drawPrefs();checkTables();fromLink(true);setInterval(()=>{if(S.phase==='home'&&!document.hidden&&tables.length)checkTables()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase==='home')checkTables()});addEventListener('hashchange',()=>fromLink());
 }
