@@ -275,7 +275,15 @@ async function shareResult(){const W=1080,H=790+S.players.length*140,c=document.
   const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'shut-the-box-result.png',{type:'image/png'}),say=`${head} Play Shut the box: ${location.origin}`;
   if(navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file],text:say})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);tell('Scorecard saved')}
-$('myname').oninput=e=>{if(!e.isComposing){const v=clip(e.target.value);if(v!==e.target.value)e.target.value=v}S.names[0]=e.target.value;save()};
+const showName=()=>{$('myname').value=S.names[0];$('savename').disabled=true;$('namenote').hidden=true};
+$('myname').oninput=e=>{if(!e.isComposing){const v=clip(e.target.value);if(v!==e.target.value)e.target.value=v}const v=e.target.value.trim();$('savename').disabled=!v||v===S.names[0].trim();$('namenote').hidden=true};
+// a new name goes everywhere: this device, every family game and leaderboard, and games against the computer
+$('nameform').onsubmit=async e=>{e.preventDefault();const was=S.names[0].trim(),v=clip($('myname').value.trim()),say=t=>{$('namenote').textContent=t;$('namenote').hidden=false};if(!v||v===was)return;
+  $('savename').disabled=true;if(online&&tables.length){say('Saving…');try{const a=await api('/rest/v1/rpc/stb_rename',{method:'POST',body:JSON.stringify({p_id:myId,p_name:v})});if(!a.ok)throw Error(a.status)}catch(x){$('savename').disabled=false;return say("That didn't save. Check your connection and try again.")}}
+  S.names[0]=v;save();for(const g of[S.online?null:S,saved])for(const p of g?.players||[])if(!p.cpu)p.name=v;
+  const b=local(),o='n:'+was.toLowerCase(),n='n:'+v.toLowerCase();if(was&&b[o]&&(o===n||!b[n])){const x=b[o];delete b[o];b[n]={...x,name:v};try{localStorage.setItem('stb-board',JSON.stringify(b))}catch(x){}}
+  if(saved)try{localStorage.setItem('stb-game',JSON.stringify(saved))}catch(x){}
+  say(`Saved. You're ${v} now.`);if(!S.online&&!busy)draw();if(S.phase==='home')checkTables()};
 // forget this person on this device. Family games stay online, and come back with the family code or an invite
 $('logout').onclick=()=>{const cpu=Object.keys(local()).length?' Your scores against the computer are only on this device, so they\'ll be deleted.':'';
   $('outtext').textContent=(hostCode?`To come back, enter your family code (${hostCode.toUpperCase()}) and the same name, ${S.names[0].trim()||'which you haven\'t chosen yet'}.`:tables.length?"This device doesn't have your family code. To get back in, you'll need the code or an invite link.":'This device will forget your name and settings.')+cpu;
@@ -283,7 +291,7 @@ $('logout').onclick=()=>{const cpu=Object.keys(local()).length?' Your scores aga
 $('outno').onclick=()=>{$('outask').hidden=true;$('logout').hidden=false};
 $('outyes').onclick=async()=>{$('outyes').disabled=true;if(pushy&&subbed)await Promise.race([dropAlerts(),new Promise(r=>setTimeout(r,3000))]);
   try{Object.keys(localStorage).filter(k=>k.startsWith('stb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace('/')};
-$('gear').onclick=()=>{$('myname').value=S.names[0];drawPrefs();$('setbox').showModal()};
+$('gear').onclick=()=>{showName();drawPrefs();$('setbox').showModal()};
 $('prefs').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='intro'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());return intro(true)}prefs[k]=prefs[k]?0:1;try{localStorage.setItem('stb-prefs',JSON.stringify(prefs))}catch(e){}drawPrefs();if(k==='sound')tileNoise(2);if(k==='buzz')buzz(60)};
 $('setbox').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(l==='alert')askAlerts();if(l==='alertoff')dropAlerts()});
 $('help').onclick=()=>$('helpbox').showModal();$('scores').onclick=showBoard;
@@ -418,7 +426,7 @@ $('addemoji').onclick=()=>{const o=$('emoji').hidden;$('emoji').hidden=!o;$('add
 $('menu').onclick=()=>{$('ask').hidden=true;$('mend').hidden=!inIt();$('minv').hidden=!S.online;$('minvite').hidden=S.online||!online;if(S.online){$('msms').href=$('sms').href=text(`Come play Shut the box with me! ${link()}`);drawAlerts()}$('menubox').showModal();$('menubox').scrollTop=0};
 $('menubox').addEventListener('click',e=>{const b=e.target.closest('button'),m=b?.dataset.m;if(b?.id==='mcopy')return;if(b?.dataset.l)return askAlerts();if(!m)return;
   if(m==='invite'){$('menubox').close();home();if(member())newGame();else form('');return}
-  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){$('myname').value=S.names[0];drawPrefs();$('setbox').showModal()}
+  if(m==='help'){$('helpbox').showModal();$('helpbox').scrollTop=0}else if(m==='scores')showBoard();else if(m==='settings'){showName();drawPrefs();$('setbox').showModal()}
   else if(m==='end'){$('askt').textContent=`End the series${S.online?' for everyone':''}?${S.phase==='play'?" The game you're in the middle of won't count.":''}`;$('ask').hidden=false;b.hidden=true;$('ask').scrollIntoView({block:'nearest'})}
   else if(m==='no'){$('ask').hidden=true;$('mend').hidden=false}
   else{$('menubox').close();m==='yes'?endSeries():home()}});
