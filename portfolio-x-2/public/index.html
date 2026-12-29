@@ -3,9 +3,14 @@
 <title>Shut the box</title>
 <meta name="description" content="Shut the box, the dice game. Play the computer, share one phone, or play live with family in other houses.">
 <meta property="og:title" content="Shut the box">
-<meta property="og:description" content="Roll the dice, shut the tiles, lowest score wins.">
-<meta property="og:image" content="https://billycampbell.dev/invite.png">
-<meta property="og:url" content="https://billycampbell.dev/">
+<meta property="og:description" content="You're invited to play. Tap to join the table and roll the dice.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shut the box">
+<meta property="og:image" content="https://billycampbell.dev/invite-card.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wooden Shut the box board with number tiles and two dice">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -70,10 +75,12 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px;font-wei
 #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 #names input::placeholder,#code::placeholder{color:#b5d6c6;opacity:1}#names input,#code{width:100%;height:44px;font-size:16px;border:2px solid #5fa585;border-radius:10px;background:#0f4a35;padding:0 12px}
 #lobby{text-align:left;display:grid;gap:14px}#lobby p{margin:0}#inv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#send{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 230px}#send>*{flex:1 1 auto;text-align:center}#sms{background:var(--gold);color:var(--ink);font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px}#invite{background:#0d4431}
-#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-150px);background:var(--gold);color:var(--ink);font-weight:800;border-radius:12px;padding:12px 20px;transition:transform .35s;z-index:5;max-width:92vw;width:max-content;text-align:center;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
 #shown{color:var(--gold);font-size:24px;letter-spacing:.08em}#who{display:grid;gap:7px}#who div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f4a35;border-radius:10px;padding:4px 6px 4px 14px;min-height:52px;overflow-wrap:anywhere}#who button{background:#0d4431;flex:none}#lacts{display:grid;gap:9px}#lacts button{background:#0d4431}#lacts .main{background:var(--gold)}#lacts button:disabled{opacity:.45;cursor:default}
 #net{position:sticky;top:8px;z-index:2;margin:0 0 12px;background:var(--cream);color:var(--ink);border-radius:10px;padding:10px 14px}#net button{background:var(--cloth);color:#fff;margin-left:8px}
 #nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#nav button{background:var(--deep)}
+#mine{display:grid;gap:7px}#mine button{background:#0d4431;display:flex;justify-content:space-between;gap:12px;text-align:left;overflow-wrap:anywhere}#mine small{opacity:.85;flex:none;align-self:center}
+#alerts{background:#0f4a35;border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#alerts span{flex:1 1 180px}#alerts button{background:var(--cream);color:var(--ink);font-weight:800}
 #emoji{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}#emoji button{padding:0;font-size:22px;background:#0d4431}
 dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--cloth);color:var(--cream);overflow-y:auto}
 dialog>div{max-width:640px;margin:auto;padding:18px 16px 48px}
@@ -95,13 +102,14 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <fieldset><legend>How are you playing?</legend><div class="opts" id="place"></div></fieldset>
 <fieldset id="mv"><legend>How many people?</legend><div class="opts" id="mode"></div></fieldset>
 <fieldset><legend id="nl">Names</legend><div id="names"></div><div id="emoji" role="group" aria-label="Add an emoji to your name"></div></fieldset>
-<fieldset id="cv"><legend>Table code</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Leave blank to start a new table"><small id="chint" hidden>This is your last table. Join it to keep the same players and leaderboard.</small></fieldset>
+<fieldset id="tv"><legend>Your tables</legend><div id="mine"></div></fieldset>
+<fieldset id="cv"><legend id="cl">Got a table code?</legend><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="Type it here to join"></fieldset>
 <fieldset id="lv"><legend>Computer skill</legend><div class="opts" id="level"></div></fieldset>
 <fieldset id="mlv"><legend>Match length</legend><div class="opts" id="mlen"></div></fieldset>
 <fieldset id="sv"><legend>Tiles</legend><div class="opts" id="size"></div></fieldset>
-<button class="main" id="start">Start game</button><button class="alt" id="fresh" hidden>Start a separate new table</button>
+<button class="main" id="start">Start game</button>
 </div>
-<div id="lobby" hidden><p id="ltext" aria-live="polite"></p><div id="inv"><span>Table code <b id="shown"></b></span><div id="send"><a id="sms">Text an invite</a><button id="invite">Share link</button></div></div><div id="who"></div><fieldset><legend>Match length</legend><div class="opts" id="llen"></div></fieldset><fieldset><legend>Tiles</legend><div class="opts" id="lsize"></div></fieldset><div id="lacts"></div></div>
+<div id="lobby" hidden><p id="ltext" aria-live="polite"></p><div id="inv"><span>Table code <b id="shown"></b></span><div id="send"><a id="sms">Text an invite</a><button id="invite">Share link</button></div></div><div id="alerts"></div><div id="who"></div><fieldset><legend>Match length</legend><div class="opts" id="llen"></div></fieldset><fieldset><legend>Tiles</legend><div class="opts" id="lsize"></div></fieldset><div id="lacts"></div></div>
 <div id="play" hidden><div id="dice"></div><p id="msg" aria-live="polite"></p><div id="acts"></div></div>
 </div></div>
 </main>
@@ -117,9 +125,9 @@ dialog header button{background:var(--gold);color:var(--ink);font-weight:800}
 <h3>One die or two?</h3><p>Once 7 and every tile above it are shut, you can choose to roll just one die.</p>
 <h3>Winning</h3><p>Everyone takes one turn each round, and the lowest score wins. Shut every tile and you score 0, the best there is. Ties count as a win for each of you.</p>
 <h3>Match length</h3><p>Play one game, best of 3 or best of 5. With three or more players, that means first to 2 wins or first to 3 wins. If two players get there together, keep playing until one is ahead.</p>
-<h3>Playing from different houses</h3><p>One person starts a table and sends the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. If someone wanders off, text them a nudge or skip their turn.</p>
-<h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Add to Home screen.</p>
-<h3>More than one game at a time</h3><p>Every table is its own private game with its own link, players and leaderboard. To play one group without the other, start a separate table for each and send each group its own link. Any number of tables can play at once, with up to 5 people at each.</p>
+<h3>Playing from different houses</h3><p>One person starts a table and sends the invite link. Everyone else opens it, adds a name and joins. You roll on your own phone and the others watch. With the game open, you'll hear a chime when someone joins or it's your turn. Turn on alerts at your table to hear about it with the game closed too. If someone wanders off, text them a nudge or skip their turn.</p>
+<h3>Put it on your home screen</h3><p>On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Always open the game from that icon, because iPhone alerts only work there. If it asks whether you're already at the table, say yes. On Android, open the browser menu and tap Add to Home screen.</p>
+<h3>More than one game at a time</h3><p>Every table is its own private game with its own link, players and leaderboard. To play one group without the other, start a separate table for each and send each group its own link. Any number of tables can play at once, with 2, 3 or 4 people at each.</p>
 <h3>Leaderboard</h3><p>Each table keeps its own leaderboard. Use the same table code next time to keep adding to it. Games against the computer or on one shared phone are kept on that phone.</p></div></dialog>
 <dialog id="scorebox" aria-labelledby="st"><div><header><h2 id="st">Leaderboard</h2><button data-close>Close</button></header><div id="ranks"></div></div></dialog>
 <script src="config.js"></script>
@@ -145,6 +153,7 @@ const bestDice=open=>oneOk(open)&&avg(open,1)<avg(open,2)?1:2;
 // ---------- state ----------
 let S={phase:'setup',place:'apart',mode:1,len:1,round:1,level:'easy',n:12,names:['','','','',''],players:[],cur:0,first:0,open:4095,roll:null,sel:0,hint:0,step:'roll'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('stb-setup')||'{}'))}catch(e){}
+S.mode=Math.min(3,Math.max(1,S.mode|0));
 let timer=0,busy=false;
 let myId='';try{myId=localStorage.getItem('stb-id')||''}catch(e){}
 if(!/^[a-z0-9]{6,20}$/.test(myId)){myId='p'+Math.random().toString(36).slice(2,12).padEnd(8,'0');try{localStorage.setItem('stb-id',myId)}catch(e){}}
@@ -171,12 +180,22 @@ const lens=c=>c>2?[[1,'One game'],[3,'First to 2 wins'],[5,'First to 3 wins']]:[
 const need=()=>(S.len+1)/2;
 // the match is over when one player alone has enough wins, so a shared win can't end it in a tie
 function champ(){const t=Math.max(...S.players.map(p=>p.m)),w=S.players.filter(p=>p.m===t);return t>=need()&&w.length===1?w[0]:null}
+// tables this phone has joined, newest first, so that several games can go on side by side
+let tables=[];try{tables=JSON.parse(localStorage.getItem('stb-tables')||'[]')}catch(e){}
+if(!Array.isArray(tables))tables=[];tables=tables.filter(t=>t&&/^[A-Z0-9]{6}$/.test(t.code)).slice(0,6);
+const keepTables=()=>{try{localStorage.setItem('stb-tables',JSON.stringify(tables))}catch(e){}};
+function remember(){const who=seats.filter(s=>s.id!==myId).map(s=>s.name).join(', ')||tables.find(t=>t.code===S.code)?.who||'';
+  tables=[{code:S.code,who},...tables.filter(t=>t.code!==S.code)].slice(0,6);keepTables()}
+const forget=c=>{tables=tables.filter(t=>t.code!==c);keepTables()};
+function drawMine(){$('tv').hidden=S.place!=='apart'||!tables.length;
+  $('mine').innerHTML=tables.map(t=>`<button data-t="${t.code}"><span>${t.who?`Play with ${esc(clip2(t.who))}`:'Waiting for players'}</span><small>${t.code}</small></button>`).join('')}
+const clip2=s=>String(s).slice(0,180);
 function drawSetup(){opts('place','place',[...(online?[['apart','Different houses']]:[]),['here','Sharing this device'],['cpu','Against the computer']]);
-  opts('mode','mode',[[1,'One on one'],[2,'3 players'],[3,'4 players'],[4,'5 players']]);
+  opts('mode','mode',[[1,'One on one'],[2,'3 players'],[3,'4 players']]);
   opts('level','level',[['easy','Easy'],['tough','Tough']]);opts('size','n',[[9,'1 to 9'],[12,'1 to 12']]);
   $('lv').hidden=S.place!=='cpu';$('mlv').hidden=S.place==='apart';opts('mlen','len',lens(S.place==='here'?S.mode+1:2));
-  $('mv').hidden=S.place!=='here';$('sv').hidden=S.place==='apart';$('cv').hidden=S.place!=='apart';$('chint').hidden=!lastCode||$('code').value!==lastCode;
-  $('start').textContent=S.place!=='apart'?'Start game':$('code').value.trim()?'Join table '+$('code').value.trim():'Start a new table';$('fresh').hidden=S.place!=='apart'||!$('code').value.trim();drawNames()}
+  $('mv').hidden=S.place!=='here';$('sv').hidden=S.place==='apart';$('cv').hidden=S.place!=='apart';drawMine();
+  $('start').textContent=S.place!=='apart'?'Start game':$('code').value.trim()?'Join table '+$('code').value.trim():'Start a new table';drawNames()}
 function drawTiles(){const t=$('tiles');
   if(t.children.length!==S.n){t.style.setProperty('--cols',S.n);
     t.innerHTML=[...Array(S.n).keys()].map(i=>`<button data-i="${i}" style="--i:${i}">${i+1}</button>`).join('')}
@@ -262,7 +281,7 @@ function openTable(code){
     if(!document.hidden)try{const s=await call('stb_get');if(stop)return;got(s);if(miss>2)note('');miss=0}catch(e){if(++miss===3&&!stop)note('Connection lost. Still trying to reach the table.')}
     clearTimeout(tick);if(!stop)tick=setTimeout(poll,1000)};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop)poll()});
-  const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s)};
+  const write=async(fn,body)=>{const s=await call(fn,body);if(!s)throw Error('gone');got(s);if(fn!=='stb_open')ping(code)};
   const sub=f=>{subs.push(f);if(now)f(now)};
   return{code,find:async()=>{const s=await call('stb_get');got(s);return!!s},make:()=>write('stb_open'),start:poll,close(){stop=true;clearTimeout(tick)},
     play:d=>write('stb_play',{p_game:d}),seat:(id,name)=>write('stb_seat',{p_id:id,p_name:name}),sub}}
@@ -290,37 +309,62 @@ function drawLobby(){const g=clean(raw),on=g&&g.phase==='play';opts('llen','len'
   $('inv').hidden=!live;$('sms').href=text(`Come play Shut the box with me! ${link()}`);$('shown').textContent=S.code||'';
   $('ltext').textContent=!live?'Connecting to the table…':seats.length<2?'Waiting for someone else to join. Send them the invite link.':on?'A game is already going.':'Everyone here? Any player can start.';
   $('who').innerHTML=seats.map(s=>`<div><span>${esc(s.name)}${s.id===myId?' (you)':''}</span><button data-out="${esc(s.id)}">${s.id===myId?'Leave':'Remove'}</button></div>`).join('');
+  if(dup&&!seats.some(s=>s.id===dup.id))dup=null;
+  drawAlerts();
+  if(dup&&!seated()){$('ltext').textContent=`${dup.name} is already at this table. Is that you?`;$('lacts').innerHTML='<button class="main" data-l="me">Yes, that\'s me</button><button data-l="notme">No, I\'ll change my name</button>';return}
   $('lacts').innerHTML=(on?`<button class="main" data-l="watch">${g.players.some(p=>p.id===myId)?'Return to the game':'Watch the game'}</button>`:'')
-    +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>4?'disabled':''}>${seats.length>4?'Table is full':'Sit down'}</button>`:'')
+    +(live&&!seated()?`<button class="${on?'':'main'}" data-l="sit" ${seats.length>3?'disabled':''}>${seats.length>3?'Table is full':'Sit down'}</button>`:'')
     +`<button class="${on?'':'main'}" data-l="deal" ${live&&seated()&&seats.length>1?'':'disabled'}>${on?'Start a new game instead':'Start game'}</button>`}
-function sit(){if(!live||seated()||seats.length>4)return;seat(myId).set({name:clip(S.names[0].trim())||'Player',at:Date.now()}).then(()=>note(''),e=>failed(e,sit))}
+let dup=null;
+function setId(id){myId=id;try{localStorage.setItem('stb-id',id)}catch(e){}saveSub()}
+function sit(){if(!live||seated())return;const nm=clip(S.names[0].trim()).toLowerCase();dup=seats.find(s=>s.name.trim().toLowerCase()===nm)||null;if(dup)return draw();if(seats.length>3)return;seat(myId).set({name:clip(S.names[0].trim())||'Player',at:Date.now()}).then(()=>note(''),e=>failed(e,sit))}
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ABC[x%32]).join('');
 const text=t=>'sms:?&body='+encodeURIComponent(t);
-const link=()=>location.origin+location.pathname+'#'+S.code;
+const link=()=>location.origin+'/?t='+S.code;
 async function connect(code){
   db?.close();const t=db=openTable(code||newCode());live=false;raw=null;seats=[];S.code=t.code;draw();
-  try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;home();note(`There's no table with the code ${code}. Check it, or leave it blank to start a new one.`);return}}
+  try{if(!code)await t.make();else if(!await t.find()){if(db!==t)return;forget(code);home();note(`There's no table with the code ${code}. Check it, or leave it blank to start a new one.`);return}}
   catch(e){if(db===t){home();note("Couldn't reach the table. Check your connection and try again.")}return}
   if(db!==t)return;
-  live=true;history.replaceState(null,'','#'+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
+  live=true;history.replaceState(null,'','/?t='+t.code);lastCode=t.code;try{localStorage.setItem('stb-table',t.code)}catch(e){}
   let first=true;t.sub(s=>{const had=seats.map(x=>x.id);raw=s.game;board=s.board||{};if(S.online&&live&&$('scorebox').open)showBoard();seats=Object.entries(s.seats||{}).map(([id,x])=>({id,name:clip(x?.name??'Player'),at:Number(x?.at)||0})).sort((x,y)=>x.at-y.at);
-    if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take()});
+    if(seated())remember();if(!first)for(const x of seats)if(x.id!==myId&&!had.includes(x.id))tell(`${x.name} joined the table`);first=false;take()});
   sit();draw();t.start()}
+const pushy='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+let subbed=false,asking=false;
+const api=(p,o={})=>fetch(T.url+p,{...o,headers:{apikey:T.key,'Content-Type':'application/json'}});
+const ping=code=>api('/functions/v1/stb-notify',{method:'POST',body:JSON.stringify({code}),keepalive:true}).catch(()=>{});
+const here=on=>{if(online&&subbed)api('/rest/v1/rpc/stb_here',{method:'POST',body:JSON.stringify({p_id:myId,p_on:on}),keepalive:true}).catch(()=>{})};
+setInterval(()=>{if(S.online&&!document.hidden)here(true)},6000);
+document.addEventListener('visibilitychange',()=>here(!document.hidden&&!!S.online));addEventListener('pagehide',()=>here(false));
+async function saveSub(ask){if(!online||!pushy||Notification.permission!=='granted')return false;
+  try{const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+    if(!s){if(!ask)return false;const{key}=await(await api('/functions/v1/stb-notify')).json();
+      const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/'));s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,c=>c.charCodeAt(0))})}
+    const k=s.toJSON().keys,r=await api('/rest/v1/rpc/stb_sub',{method:'POST',body:JSON.stringify({p_id:myId,p_endpoint:s.endpoint,p_p256dh:k.p256dh,p_auth:k.auth})});
+    if(!r.ok)throw Error(r.status);subbed=true;if(S.online)here(true);return true}catch(e){return false}}
+async function askAlerts(){asking=true;drawAlerts();try{if(await Notification.requestPermission()==='granted'&&!await saveSub(true))note("Alerts couldn't be turned on. Check your connection and try again.")}catch(e){}asking=false;drawAlerts()}
+function drawAlerts(){const b=$('alerts');b.hidden=!live;
+  b.innerHTML=!pushy?apple&&!standalone()?`<span>Want an alert when it's your turn? Tap Share, then <b>Add to Home Screen</b>. Open the game from there and join table <b>${esc(S.code)}</b>.</span>`:'<span>This browser can\'t send alerts.</span>'
+    :subbed?'<span>Alerts are on. Your phone will tell you when it\'s your turn.</span>'
+    :Notification.permission==='denied'?'<span>Alerts are blocked. Allow notifications for this game in your phone\'s settings.</span>'
+    :`<span>Get an alert when it's your turn, even with the game closed.</span><button data-l="alert" ${asking?'disabled':''}>${asking?'Turning on…':'Turn on alerts'}</button>`}
+if(pushy){navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.go)goTable(String(e.data.go))});saveSub()}
 let ear=null,bye=0;
 addEventListener('pointerdown',()=>{try{ear??=new (window.AudioContext||window.webkitAudioContext)();if(ear.state==='suspended')ear.resume()}catch(e){}});
 function chime(){try{[659,880].forEach((f,i)=>{const o=ear.createOscillator(),g=ear.createGain(),t=ear.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ear.destination);o.start(t);o.stop(t+.5)})}catch(e){}navigator.vibrate?.(120)}
 function tell(t){$('toast').textContent=t;$('toast').classList.add('on');chime();clearTimeout(bye);bye=setTimeout(()=>$('toast').classList.remove('on'),4000)}
-function home(){db?.close();db=null;live=false;S.online=false;S.phase='setup';S.open=(1<<S.n)-1;draw()}
+function home(){dup=null;db?.close();try{history.replaceState(null,'','/')}catch(e){}db=null;live=false;S.online=false;S.phase='setup';S.open=(1<<S.n)-1;draw()}
 function deal(){const g=clean(raw),old=id=>g?.players.find(p=>p.id===id)?.wins||0;
-  S.players=seats.slice(0,5).map(s=>({id:s.id,name:s.name,score:null,wins:old(s.id),m:0}));S.gid=rid();S.first=0;S.round=1;newRound()}
+  S.players=seats.slice(0,4).map(s=>({id:s.id,name:s.name,score:null,wins:old(s.id),m:0}));S.gid=rid();S.first=0;S.round=1;newRound()}
 function toLobby(){leftGame=S.gid||'';clearTimeout(timer);busy=false;Object.assign(S,{phase:'lobby',open:(1<<S.n)-1,sel:0,hint:0,roll:null,stamp:''});draw()}
 $('invite').onclick=async()=>{const b=$('invite'),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Share link',2500)};
   if(navigator.share)try{return await navigator.share({title:'Shut the box',text:'Come play Shut the box with me',url:link()})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link());say('Link copied')}catch(e){note('Send this link: '+link())}};
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='invite')return;const l=b.dataset.l;
-  if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
+  if(b.dataset.out===myId)forget(S.code);if(b.dataset.out)seat(b.dataset.out).delete().catch(x=>failed(x));
   else if(b.dataset.k){S[b.dataset.k]=+b.dataset.v;S.open=(1<<S.n)-1;save();draw()}
-  else if(l==='sit')sit();else if(l==='deal')deal();else if(l==='watch'){const g=clean(raw);leftGame='';if(g)enter(g)}});
+  else if(l==='me'){setId(dup.id);dup=null;remember();take();draw()}else if(l==='notme'){home();$('code').value=S.code;draw();$('name0').focus()}else if(l==='sit')sit();else if(l==='alert')askAlerts();else if(l==='deal')deal();else if(l==='watch'){const g=clean(raw);leftGame='';if(g)enter(g)}});
 const act={skip(){next()},nudge(){location.href=text(`${me().name}, it's your turn in Shut the box! ${link()}`)},r1:()=>roll(1),r2:()=>roll(2),shut,next,hint(){S.sel=0;S.hint=bestMove(S.open,S.roll.reduce((x,y)=>x+y));draw()},
   again(){if(S.len>1&&!champ())S.round++;else{S.round=1;S.players.forEach(p=>p.m=0)}S.first=(S.first+1)%S.players.length;newRound()}};
 let auto=0;
@@ -334,8 +378,7 @@ $('names').oninput=e=>{if(!S.online)note('');if(!e.isComposing){const v=clip(e.t
 let field='name0';$('names').addEventListener('focusin',e=>{if(e.target.id)field=e.target.id});
 $('emoji').innerHTML=[['😀','smile'],['🦊','fox'],['🐱','cat'],['🐶','dog'],['🦄','unicorn'],['👑','crown'],['🚀','rocket'],['⭐','star']].map(([x,n])=>`<button data-e="${x}" aria-label="Add ${n}">${x}</button>`).join('');
 $('emoji').onclick=e=>{const x=e.target.closest('button')?.dataset.e,i=$(field)||$('name0');if(!x)return;i.value=clip(i.value+x);S.names[+i.id.slice(4)]=i.value;note('');save()};
-$('code').oninput=e=>{$('chint').hidden=true;e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join table '+e.target.value:'Start a new table';$('fresh').hidden=!e.target.value};
-$('fresh').onclick=()=>{$('code').value='';draw();$('start').click()};
+$('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('start').textContent=e.target.value?'Join table '+e.target.value:'Start a new table';};
 $('start').onclick=()=>{note('');
   const blank=[...$('names').children].find(x=>!x.value.trim());
   if(blank){note($('names').children.length>1?'Add a name for every player first.':'Add your name first.');blank.focus();return}
@@ -344,9 +387,15 @@ $('start').onclick=()=>{note('');
   S.online=false;const c=S.place==='here'?S.mode+1:1;
   S.players=S.names.slice(0,c).map((x,i)=>({name:clip(x.trim())||`Player ${i+1}`,cpu:false,score:null,wins:0,m:0}));
   if(S.place==='cpu')S.players.push({name:'Computer',cpu:true,score:null,wins:0,m:0});S.first=0;S.round=1;newRound()};
-$('menu').onclick=()=>{if(S.online&&S.phase!=='lobby')return toLobby();if(S.online){$('code').value=S.code||'';return home()}clearTimeout(timer);busy=false;Object.assign(S,{phase:'setup',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw()};
-const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();if(online&&/^[A-Z0-9]{6}$/.test(c)&&c!==S.code){if(S.online)home();S.place='apart';S.phase='setup';$('code').value=c;draw()}};
+$('menu').onclick=()=>{if(S.online&&S.phase!=='lobby')return toLobby();if(S.online){$('code').value='';return home()}clearTimeout(timer);busy=false;Object.assign(S,{phase:'setup',open:(1<<S.n)-1,sel:0,hint:0,roll:null});draw()};
+const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+function goTable(c){if(!online||!/^[A-Z0-9]{6}$/.test(c)||S.online&&S.code===c)return;if(S.online)home();clearTimeout(timer);busy=false;S.place='apart';S.phase='setup';$('code').value=c;draw();if(S.names[0].trim())$('start').click()}
+function fromLink(){const q=new URLSearchParams(location.search),c=(q.get('t')||location.hash.slice(1)).toUpperCase();if(!online||!/^[A-Z0-9]{6}$/.test(c)||S.online&&c===S.code)return;
+  if(q.get('go'))return goTable(c);
+  if(standalone()&&tables.length)return; // the icon was made from an invite; now the list of tables is more useful
+  if(S.online)home();S.place='apart';S.phase='setup';$('code').value=c;draw()}
+$('mine').onclick=e=>{const c=e.target.closest('button')?.dataset.t;if(c){$('code').value=c;draw();$('start').click()}};
 if(!online&&S.place==='apart')S.place='cpu';
-S.open=(1<<S.n)-1;if(online&&lastCode)$('code').value=lastCode;draw();fromLink();addEventListener('hashchange',fromLink);
+S.open=(1<<S.n)-1;draw();fromLink();addEventListener('hashchange',fromLink);
 }
 </script></body></html>

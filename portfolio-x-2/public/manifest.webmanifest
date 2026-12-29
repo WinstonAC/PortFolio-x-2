@@ -2,7 +2,6 @@
   "id": "/",
   "name": "Shut the box",
   "short_name": "Shut the box",
-  "start_url": "/",
   "display": "standalone",
   "background_color": "#0b2e21",
   "theme_color": "#0b2e21",
@@ -18,10 +17,11 @@
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-mask.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "/"
 }
